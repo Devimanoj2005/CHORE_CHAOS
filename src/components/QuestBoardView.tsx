@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Plus,
   Camera,
@@ -9,6 +9,8 @@ import {
   ShieldCheck,
   CheckCircle2,
   UserCheck,
+  Sparkles,
+  ImagePlus,
 } from 'lucide-react';
 import {
   DIFFICULTY_REWARDS,
@@ -70,12 +72,73 @@ export function QuestBoardView({
   const [deadline, setDeadline] = useState('Today, 9:00 PM');
   const [creating, setCreating] = useState(false);
 
-  // Photo proof submission state
+  // Photo proof submission state (Before Work Done + After Work Done)
   const [proofQuest, setProofQuest] = useState<Quest | null>(null);
-  const [proofUrl, setProofUrl] = useState('');
+  const [beforeProofUrl, setBeforeProofUrl] = useState('');
+  const [afterProofUrl, setAfterProofUrl] = useState('');
   const [proofNote, setProofNote] = useState('');
   const [submittingProof, setSubmittingProof] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [previewImage, setPreviewImage] = useState<{ src: string; label: string } | null>(null);
+
+  const getDraftKey = (questId: string) => `chore_chaos_proof_draft_${questId}`;
+
+  useEffect(() => {
+    if (!proofQuest) return;
+    try {
+      if (beforeProofUrl || afterProofUrl || proofNote) {
+        localStorage.setItem(
+          getDraftKey(proofQuest.id),
+          JSON.stringify({ beforeProofUrl, afterProofUrl, proofNote }),
+        );
+      } else {
+        localStorage.removeItem(getDraftKey(proofQuest.id));
+      }
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [proofQuest, beforeProofUrl, afterProofUrl, proofNote]);
+
+  const openProofModal = (quest: Quest) => {
+    setProofQuest(quest);
+    try {
+      const raw = localStorage.getItem(getDraftKey(quest.id));
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          beforeProofUrl?: string;
+          afterProofUrl?: string;
+          proofNote?: string;
+        };
+        setBeforeProofUrl(parsed.beforeProofUrl || '');
+        setAfterProofUrl(parsed.afterProofUrl || '');
+        setProofNote(parsed.proofNote || '');
+        return;
+      }
+    } catch {
+      // Ignore malformed draft
+    }
+    setBeforeProofUrl('');
+    setAfterProofUrl('');
+    setProofNote('');
+  };
+
+  const closeProofModal = () => {
+    setProofQuest(null);
+    setBeforeProofUrl('');
+    setAfterProofUrl('');
+    setProofNote('');
+  };
+
+  const hasSavedBeforeDraft = (questId: string) => {
+    try {
+      const raw = localStorage.getItem(getDraftKey(questId));
+      if (!raw) return false;
+      const parsed = JSON.parse(raw) as { beforeProofUrl?: string; afterProofUrl?: string };
+      return Boolean(parsed.beforeProofUrl || parsed.afterProofUrl);
+    } catch {
+      return false;
+    }
+  };
 
   if (!room) {
     return (
@@ -123,12 +186,17 @@ export function QuestBoardView({
     }
   };
 
-  const handlePhotoUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoUpload = async (slot: 'before' | 'after', e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     try {
       const compressed = await compressProofImage(file);
-      setProofUrl(compressed);
+      if (slot === 'before') {
+        setBeforeProofUrl(compressed);
+      } else {
+        setAfterProofUrl(compressed);
+      }
     } catch (err: unknown) {
       onNotify(err instanceof Error ? err.message : 'Could not process image.', 'error');
     }
@@ -139,26 +207,36 @@ export function QuestBoardView({
     if (!proofQuest) return;
     setSubmittingProof(true);
     try {
-      // In solo room mode or quick self-verify, complete directly if user has no proof requirement; otherwise submit for peer review
-      if (!isMultiPlayer && !proofUrl) {
+      const hasAnyPhoto = Boolean(beforeProofUrl || afterProofUrl);
+      // In solo room mode with no photos attached, complete directly; otherwise submit for verification
+      if (!isMultiPlayer && !hasAnyPhoto) {
         const res = await completeQuestDirect(room.id, proofQuest, profile, activeBoss);
         if (res.bossDefeated) playVictory();
         else if (res.leveledUp) playLevelUp();
         else playQuestComplete();
         onNotify(`Quest verified! +${res.xpEarned} XP · +${res.coinsEarned} Coins`, 'success');
       } else {
-        await submitQuestProof(room.id, proofQuest, profile, proofUrl, proofNote || 'Quest completed!');
+        await submitQuestProof(
+          room.id,
+          proofQuest,
+          profile,
+          { beforeProofUrl, afterProofUrl },
+          proofNote || 'Before & after work proof attached!',
+        );
         playQuestComplete();
         onNotify(
           isMultiPlayer
-            ? 'Proof submitted! Awaiting teammate approval.'
+            ? 'Before & after proof submitted! Awaiting teammate approval.'
             : 'Proof submitted! Head to Approvals to verify.',
           'success',
         );
       }
-      setProofQuest(null);
-      setProofUrl('');
-      setProofNote('');
+      try {
+        localStorage.removeItem(getDraftKey(proofQuest.id));
+      } catch {
+        // Ignore storage error
+      }
+      closeProofModal();
     } catch (err: unknown) {
       onNotify(err instanceof Error ? err.message : 'Submission failed.', 'error');
     } finally {
@@ -168,7 +246,7 @@ export function QuestBoardView({
 
   const handleQuickComplete = async (quest: Quest) => {
     if (isMultiPlayer) {
-      setProofQuest(quest);
+      openProofModal(quest);
       return;
     }
     setBusyId(quest.id);
@@ -268,12 +346,76 @@ export function QuestBoardView({
                     </div>
                   </div>
 
-                  {sub.proofUrl ? (
-                    <img
-                      src={sub.proofUrl}
-                      alt={`Proof for ${sub.questTitle}`}
-                      className="w-full h-48 object-cover rounded-2xl border border-purple-400/20"
-                    />
+                  {sub.beforeProofUrl || sub.afterProofUrl ? (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-bold uppercase tracking-wide text-purple-200/80">
+                          Before Work Done
+                        </div>
+                        {sub.beforeProofUrl ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewImage({
+                                src: sub.beforeProofUrl!,
+                                label: `${sub.questTitle} — Before Work Done`,
+                              })
+                            }
+                            className="block w-full overflow-hidden rounded-2xl border border-purple-400/25 hover:border-[#FF8A24] transition-colors"
+                          >
+                            <img
+                              src={sub.beforeProofUrl}
+                              alt={`Before work for ${sub.questTitle}`}
+                              className="w-full h-40 object-cover"
+                            />
+                          </button>
+                        ) : (
+                          <div className="w-full h-40 rounded-2xl border border-dashed border-purple-400/20 bg-[#160530]/60 flex items-center justify-center text-[11px] text-purple-300/50 px-2 text-center">
+                            No before photo
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-300">
+                          After Work Done
+                        </div>
+                        {sub.afterProofUrl ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewImage({
+                                src: sub.afterProofUrl!,
+                                label: `${sub.questTitle} — After Work Done`,
+                              })
+                            }
+                            className="block w-full overflow-hidden rounded-2xl border border-emerald-400/35 hover:border-[#FF8A24] transition-colors"
+                          >
+                            <img
+                              src={sub.afterProofUrl}
+                              alt={`After work for ${sub.questTitle}`}
+                              className="w-full h-40 object-cover"
+                            />
+                          </button>
+                        ) : (
+                          <div className="w-full h-40 rounded-2xl border border-dashed border-purple-400/20 bg-[#160530]/60 flex items-center justify-center text-[11px] text-purple-300/50 px-2 text-center">
+                            No after photo
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : sub.proofUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => setPreviewImage({ src: sub.proofUrl, label: sub.questTitle })}
+                      className="block w-full overflow-hidden rounded-2xl border border-purple-400/20 hover:border-[#FF8A24] transition-colors"
+                    >
+                      <img
+                        src={sub.proofUrl}
+                        alt={`Proof for ${sub.questTitle}`}
+                        className="w-full h-48 object-cover"
+                      />
+                    </button>
                   ) : null}
 
                   <p className="text-xs text-purple-100/85 bg-[#160530]/75 rounded-xl p-3">{sub.note}</p>
@@ -403,11 +545,11 @@ export function QuestBoardView({
 
                       <button
                         type="button"
-                        onClick={() => setProofQuest(quest)}
+                        onClick={() => openProofModal(quest)}
                         className="rounded-xl bg-white/10 hover:bg-white/15 px-3.5 py-2.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
                       >
                         <Camera className="h-3.5 w-3.5" />
-                        Upload Proof
+                        {hasSavedBeforeDraft(quest.id) ? 'Before / After (Draft)' : 'Before / After Proof'}
                       </button>
 
                       <button
@@ -571,48 +713,152 @@ export function QuestBoardView({
         </div>
       )}
 
-      {/* Upload Photo Proof Modal */}
+      {/* Upload Before & After Photo Proof Modal */}
       {proofQuest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="chaos-card w-full max-w-md rounded-3xl p-6 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-xl font-bold">Submit Quest Proof</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="chaos-card w-full max-w-xl rounded-3xl p-6 space-y-4 my-8">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-xl font-bold">Before &amp; After Quest Proof</h2>
+                <p className="text-xs text-purple-200/75 mt-0.5">
+                  Insert a photo before starting and after finishing the chore.
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => {
-                  setProofQuest(null);
-                  setProofUrl('');
-                }}
-                className="text-xs text-purple-200 hover:text-white px-2.5 py-1 rounded-lg bg-white/5"
+                onClick={closeProofModal}
+                className="text-xs text-purple-200 hover:text-white px-2.5 py-1 rounded-lg bg-white/5 shrink-0"
               >
                 Close
               </button>
             </div>
 
-            <div className="chaos-card-subtle rounded-2xl p-3 text-xs">
-              <div className="font-bold text-white">{proofQuest.title}</div>
-              <div className="text-[#FFB02E] mt-0.5">
-                +{proofQuest.xpReward} XP · +{proofQuest.coinReward} Coins
+            <div className="chaos-card-subtle rounded-2xl p-3.5 flex items-center justify-between gap-3 text-xs">
+              <div>
+                <div className="font-bold text-white">{proofQuest.title}</div>
+                <div className="text-[#FFB02E] mt-0.5 tabular-nums">
+                  +{proofQuest.xpReward} XP · +{proofQuest.coinReward} Coins
+                </div>
               </div>
+              <span className="font-mono font-bold text-purple-200 tabular-nums shrink-0">
+                {(beforeProofUrl ? 1 : 0) + (afterProofUrl ? 1 : 0)}/2 Photos
+              </span>
             </div>
 
             <form onSubmit={handleSubmitProof} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-purple-200 mb-1.5">
-                  Photo Proof (Optional or Recommended for Peer Approval)
-                </label>
-                <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-purple-400/35 bg-[#160530]/60 p-4 cursor-pointer hover:border-[#FF8A24] transition-colors">
-                  {proofUrl ? (
-                    <img src={proofUrl} alt="Proof preview" className="h-40 w-full object-cover rounded-xl" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                {/* Slot 1: Before Work Done */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-purple-100">1. Before Work Done</span>
+                    {beforeProofUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setBeforeProofUrl('')}
+                        className="text-[11px] font-semibold text-rose-300 hover:text-rose-200 inline-flex items-center gap-0.5"
+                      >
+                        <X className="h-3 w-3" />
+                        Remove
+                      </button>
+                    )}
+                  </div>
+
+                  {beforeProofUrl ? (
+                    <div className="relative rounded-2xl overflow-hidden border border-[#FF8A24]/50 bg-[#160530]/60">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewImage({ src: beforeProofUrl, label: 'Before Work Done Preview' })
+                        }
+                        className="block w-full"
+                      >
+                        <img src={beforeProofUrl} alt="Before work done" className="h-40 w-full object-cover" />
+                      </button>
+                      <label className="block text-center py-1.5 text-[11px] font-semibold text-purple-100 bg-[#160530]/90 hover:bg-[#8B35FF]/40 cursor-pointer transition-colors">
+                        Replace Before Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handlePhotoUpload('before', e)}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
                   ) : (
-                    <>
-                      <Camera className="h-7 w-7 text-[#FF8A24] mb-1.5" />
-                      <span className="text-xs text-purple-200">Tap to upload a verification photo</span>
-                    </>
+                    <label className="flex flex-col items-center justify-center h-44 rounded-2xl border-2 border-dashed border-purple-400/35 bg-[#160530]/60 p-4 cursor-pointer hover:border-[#FF8A24] transition-colors text-center">
+                      <ImagePlus className="h-7 w-7 text-[#FF8A24] mb-2" />
+                      <span className="text-xs font-bold text-white">Insert Before Photo</span>
+                      <span className="text-[11px] text-purple-200/70 mt-1">
+                        Snap the area before work begins
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handlePhotoUpload('before', e)}
+                        className="hidden"
+                      />
+                    </label>
                   )}
-                  <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
-                </label>
+                </div>
+
+                {/* Slot 2: After Work Done */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-emerald-300">2. After Work Done</span>
+                    {afterProofUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setAfterProofUrl('')}
+                        className="text-[11px] font-semibold text-rose-300 hover:text-rose-200 inline-flex items-center gap-0.5"
+                      >
+                        <X className="h-3 w-3" />
+                        Remove
+                      </button>
+                    )}
+                  </div>
+
+                  {afterProofUrl ? (
+                    <div className="relative rounded-2xl overflow-hidden border border-emerald-400/55 bg-[#160530]/60">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewImage({ src: afterProofUrl, label: 'After Work Done Preview' })
+                        }
+                        className="block w-full"
+                      >
+                        <img src={afterProofUrl} alt="After work done" className="h-40 w-full object-cover" />
+                      </button>
+                      <label className="block text-center py-1.5 text-[11px] font-semibold text-purple-100 bg-[#160530]/90 hover:bg-[#8B35FF]/40 cursor-pointer transition-colors">
+                        Replace After Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handlePhotoUpload('after', e)}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                  ) : (
+                    <label className="flex flex-col items-center justify-center h-44 rounded-2xl border-2 border-dashed border-emerald-400/35 bg-[#160530]/60 p-4 cursor-pointer hover:border-emerald-400 transition-colors text-center">
+                      <Sparkles className="h-7 w-7 text-emerald-400 mb-2" />
+                      <span className="text-xs font-bold text-white">Insert After Photo</span>
+                      <span className="text-[11px] text-purple-200/70 mt-1">
+                        Snap the finished result after work
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => handlePhotoUpload('after', e)}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
               </div>
+
+              <p className="text-[11px] text-purple-200/75">
+                Tip: You can insert your Before photo first, close this dialog while doing the chore (saved automatically), and attach the After photo when finished.
+              </p>
 
               <div>
                 <label className="block text-xs font-semibold text-purple-200 mb-1">Victory Note</label>
@@ -631,9 +877,44 @@ export function QuestBoardView({
                 disabled={submittingProof}
                 className="btn-chaos-orange w-full rounded-2xl py-3 text-sm font-bold text-white disabled:opacity-50"
               >
-                {submittingProof ? 'Submitting...' : isMultiPlayer ? 'Send for Teammate Approval' : 'Complete & Claim'}
+                {submittingProof
+                  ? 'Submitting...'
+                  : isMultiPlayer
+                  ? 'Send Before & After for Approval'
+                  : beforeProofUrl || afterProofUrl
+                  ? 'Submit Proof to Approvals'
+                  : 'Complete & Claim Now'}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Fullscreen Photo Preview Lightbox */}
+      {previewImage && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+          onClick={() => setPreviewImage(null)}
+        >
+          <div
+            className="chaos-card max-w-2xl w-full rounded-3xl p-4 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-display text-sm font-bold text-white truncate">{previewImage.label}</span>
+              <button
+                type="button"
+                onClick={() => setPreviewImage(null)}
+                className="rounded-lg bg-white/10 hover:bg-white/20 px-3 py-1 text-xs font-semibold text-white"
+              >
+                Close
+              </button>
+            </div>
+            <img
+              src={previewImage.src}
+              alt={previewImage.label}
+              className="w-full max-h-[75vh] object-contain rounded-2xl bg-[#110424]"
+            />
           </div>
         </div>
       )}

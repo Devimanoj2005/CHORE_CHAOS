@@ -228,6 +228,8 @@
         "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "username": { "type": "string", "minLength": 1, "maxLength": 40 },
         "proofUrl": { "type": "string", "maxLength": 200000 },
+        "beforeProofUrl": { "type": "string", "maxLength": 180000 },
+        "afterProofUrl": { "type": "string", "maxLength": 180000 },
         "note": { "type": "string", "maxLength": 300 },
         "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
         "reviewedBy": { "type": "string", "maxLength": 128 },

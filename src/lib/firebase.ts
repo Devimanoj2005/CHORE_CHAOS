@@ -1,4 +1,5 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
+import { initializeApp, getApps } from 'firebase/app';
+import { getAnalytics, isSupported, type Analytics } from 'firebase/analytics';
 import {
   getAuth,
   GoogleAuthProvider,
@@ -12,7 +13,32 @@ import {
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
+const app = getApps().find((a) => a.name === '[DEFAULT]') ?? initializeApp(firebaseConfig);
+
+const analyticsConfig = {
+  apiKey: 'AIzaSyDx97XY1lCjZivoQLb0qG2GUJu617V5jmU',
+  authDomain: 'mychallo.firebaseapp.com',
+  projectId: 'mychallo',
+  storageBucket: 'mychallo.firebasestorage.app',
+  messagingSenderId: '647866323574',
+  appId: '1:647866323574:web:0a3f07e90532640bd2c557',
+  measurementId: 'G-T6BKT70GHZ',
+};
+
+export let analytics: Analytics | null = null;
+if (typeof window !== 'undefined') {
+  void isSupported()
+    .then((supported) => {
+      if (supported) {
+        const analyticsApp =
+          getApps().find((a) => a.name === 'analytics') ?? initializeApp(analyticsConfig, 'analytics');
+        analytics = getAnalytics(analyticsApp);
+      }
+    })
+    .catch(() => {
+      // Analytics unavailable in restricted browser contexts
+    });
+}
 
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);

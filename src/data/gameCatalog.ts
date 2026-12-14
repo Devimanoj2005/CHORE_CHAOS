@@ -6,7 +6,12 @@ export const ASSETS = {
   bossDishMountain: '/src/assets/images/boss_dish_mountain_1797234603636.jpg',
   bossDustDragon: '/src/assets/images/boss_dust_dragon_1797234603712.jpg',
   petHeadphoneCat: '/src/assets/images/pet_headphone_cat_1797234603084.jpg',
-  emblem: '/src/assets/images/chore_chaos_emblem_1797234604330.jpg',
+  petCorgiKnight: '/src/assets/images/pet_corgi_knight_1797239764404.jpg',
+  petEmberFox: '/src/assets/images/pet_ember_fox_1797239764475.jpg',
+  petMoonBunny: '/src/assets/images/pet_moon_bunny_1797239764660.jpg',
+  petBabyDragon: '/src/assets/images/pet_baby_dragon_1797239765199.jpg',
+  petSlimeKing: '/src/assets/images/pet_slime_king_1797239765300.jpg',
+  emblem: '/assets/aistudio/Chore_Chaos_Neon_Crown_Mascot_a098f6a6.png',
 };
 
 export const LEVEL_TITLES: Record<number, string> = {
@@ -220,8 +225,11 @@ export const SHOP_CATALOG: ShopItem[] = [
   { id: 'acc_broom', name: 'Turbo Magic Broom', category: 'accessory', description: '+10 style points per sweep', cost: 90, previewColor: '#38BDF8' },
   { id: 'acc_sponge', name: 'Golden Shield Sponge', category: 'accessory', description: 'Counters Dish Mountain suds', cost: 110, previewColor: '#F59E0B' },
   { id: 'pet_calico', name: 'Headphone Calico', category: 'pet_skin', description: 'Cozy lo-fi companion cat', cost: 0, previewColor: '#FF8A24' },
-  { id: 'pet_nebula', name: 'Nebula Galaxy Kitty', category: 'pet_skin', description: 'Starlight fur & cosmic purrs', cost: 160, previewColor: '#8B35FF' },
-  { id: 'pet_phoenix', name: 'Ember Fox Spirit', category: 'pet_skin', description: 'Fiery orange tail aura', cost: 240, previewColor: '#F43F5E' },
+  { id: 'pet_corgi_knight', name: 'Sir Barksalot Corgi', category: 'pet_skin', description: 'Royal corgi pup in golden knight helm', cost: 80, previewColor: '#FBBF24' },
+  { id: 'pet_moon_bunny', name: 'Mochi Hop Bunny', category: 'pet_skin', description: 'Star-glasses lop bunny with moon charm', cost: 120, previewColor: '#C084FC' },
+  { id: 'pet_slime_king', name: 'Bloop Bubble Slime', category: 'pet_skin', description: 'Bouncy aqua slime wearing a tiny crown', cost: 140, previewColor: '#22D3EE' },
+  { id: 'pet_ember_fox', name: 'Pyrokit Ember Fox', category: 'pet_skin', description: 'Playful fox with glowing fiery tail', cost: 180, previewColor: '#F97316' },
+  { id: 'pet_baby_dragon', name: 'Sparkwing Dragon', category: 'pet_skin', description: 'Chubby violet dragon with golden horns', cost: 240, previewColor: '#8B35FF' },
   { id: 'frame_default', name: 'Amethyst Border', category: 'frame', description: 'Standard adventurer crest', cost: 0, previewColor: '#7C3AED' },
   { id: 'frame_flame', name: 'Inferno Crest Frame', category: 'frame', description: 'Blazing orange leaderboard ring', cost: 140, previewColor: '#FF8A24' },
   { id: 'frame_legend', name: 'Prismatic Crown Frame', category: 'frame', description: 'Shimmering champion aura', cost: 280, previewColor: '#FBBF24' },

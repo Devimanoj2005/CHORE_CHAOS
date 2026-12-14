@@ -6,8 +6,12 @@ import type { BossKey } from '../types/game';
 export function ChoreChaosLogo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="inline-flex items-center gap-2.5 select-none shrink-0">
-      <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#FF8A24] via-[#FF3D8B] to-[#8B35FF] shadow-lg shadow-[#8B35FF]/40">
-        <Crown className="h-5 w-5 text-[#FFE066] drop-shadow" />
+      <div className="relative flex h-11 w-11 items-center justify-center rounded-xl overflow-hidden bg-[#240B4B] ring-1 ring-[#FF8A24]/45 shadow-lg shadow-[#8B35FF]/40">
+        <img
+          src="/assets/aistudio/Chore_Chaos_Neon_Crown_Mascot_a098f6a6.png"
+          alt="Chore Chaos Logo"
+          className="h-full w-full object-cover scale-[1.16]"
+        />
       </div>
       {!compact && (
         <div className="leading-none">
@@ -207,6 +211,26 @@ export function BossArtwork({ bossKey, className = '' }: { bossKey: BossKey; cla
   );
 }
 
+export function getPetArtwork(petSkin: string): { src: string; label: string } {
+  switch (petSkin) {
+    case 'pet_corgi_knight':
+      return { src: ASSETS.petCorgiKnight, label: 'Sir Barksalot Corgi' };
+    case 'pet_ember_fox':
+    case 'pet_phoenix':
+      return { src: ASSETS.petEmberFox, label: 'Pyrokit Ember Fox' };
+    case 'pet_moon_bunny':
+    case 'pet_nebula':
+      return { src: ASSETS.petMoonBunny, label: 'Mochi Hop Moon Bunny' };
+    case 'pet_baby_dragon':
+      return { src: ASSETS.petBabyDragon, label: 'Sparkwing Baby Dragon' };
+    case 'pet_slime_king':
+      return { src: ASSETS.petSlimeKing, label: 'Bloop Bubble Slime' };
+    case 'pet_calico':
+    default:
+      return { src: ASSETS.petHeadphoneCat, label: 'Headphone Calico Cat' };
+  }
+}
+
 export function PetPortrait({
   petSkin,
   petHappiness,
@@ -216,20 +240,15 @@ export function PetPortrait({
   petHappiness: number;
   className?: string;
 }) {
-  const moodTint =
-    petSkin === 'pet_nebula'
-      ? 'hue-rotate-[220deg] saturate-125'
-      : petSkin === 'pet_phoenix'
-      ? 'hue-rotate-[-25deg] saturate-150'
-      : '';
+  const artwork = getPetArtwork(petSkin);
 
   return (
     <div className={`relative overflow-hidden ${className}`}>
       <ResilientImage
-        src={ASSETS.petHeadphoneCat}
-        alt="Virtual Pet Companion"
-        className={`h-full w-full object-cover ${moodTint} ${petHappiness < 40 ? 'grayscale-[30%]' : ''}`}
-        fallbackTitle="Your Virtual Pet"
+        src={artwork.src}
+        alt={artwork.label}
+        className={`h-full w-full object-cover ${petHappiness < 40 ? 'grayscale-[30%]' : ''}`}
+        fallbackTitle={artwork.label}
       />
     </div>
   );

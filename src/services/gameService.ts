@@ -598,10 +598,12 @@ export async function submitQuestProof(
   roomId: string,
   quest: Quest,
   player: PlayerProfile,
-  proofUrl: string,
+  proofs: { beforeProofUrl: string; afterProofUrl: string },
   note: string,
 ): Promise<void> {
   const subId = makeId('sub');
+  const beforeProofUrl = proofs.beforeProofUrl.length <= 180000 ? proofs.beforeProofUrl : '';
+  const afterProofUrl = proofs.afterProofUrl.length <= 180000 ? proofs.afterProofUrl : '';
   try {
     const batch = writeBatch(db);
     batch.set(doc(db, 'rooms', roomId, 'submissions', subId), {
@@ -611,7 +613,9 @@ export async function submitQuestProof(
       questTitle: quest.title,
       userId: player.uid,
       username: player.username,
-      proofUrl: proofUrl.slice(0, 195000),
+      proofUrl: '',
+      beforeProofUrl,
+      afterProofUrl,
       note: note.trim().slice(0, 300),
       approvalStatus: 'pending',
       reviewedBy: '',

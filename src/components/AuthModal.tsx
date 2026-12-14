@@ -26,7 +26,13 @@ export function AuthModal({ initialMode, onClose }: AuthModalProps) {
       onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Google sign-in failed.';
-      setError(msg.replace('Firebase: ', ''));
+      if (msg.includes('unauthorized-domain')) {
+        setError(
+          `Add "${window.location.hostname}" under Firebase Console -> Authentication -> Settings -> Authorized domains.`,
+        );
+      } else {
+        setError(msg.replace('Firebase: ', ''));
+      }
     } finally {
       setLoading(false);
     }

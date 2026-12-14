@@ -6,7 +6,7 @@ import {
   getLevelProgress,
   SHOP_CATALOG,
 } from '../data/gameCatalog';
-import { updateProfileInfo } from '../services/gameService';
+import { equipShopItem, updateProfileInfo } from '../services/gameService';
 import type { PlayerProfile, TransactionRecord } from '../types/game';
 import { AvatarBadge, PetPortrait } from './Artwork';
 
@@ -128,6 +128,36 @@ export function ProfileView({ profile, transactions, onNotify }: ProfileViewProp
               </button>
             ))}
           </div>
+
+          <div>
+            <div className="text-xs font-semibold text-purple-200 mb-2">
+              Unlocked Pet Models (Unlock more in Shop)
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {SHOP_CATALOG.filter((item) => item.category === 'pet_skin' && profile.unlockedItems.includes(item.id)).map(
+                (pet) => {
+                  const active = profile.petSkin === pet.id;
+                  return (
+                    <button
+                      key={pet.id}
+                      type="button"
+                      onClick={async () => {
+                        await equipShopItem(profile, pet.id);
+                        onNotify(`Switched pet to ${pet.name}!`, 'success');
+                      }}
+                      className={`rounded-xl p-2 flex items-center gap-2.5 border text-left ${
+                        active ? 'bg-[#8B35FF]/30 border-[#FF8A24]' : 'bg-[#160530]/70 border-purple-400/20'
+                      }`}
+                    >
+                      <PetPortrait petSkin={pet.id} petHappiness={100} className="h-9 w-9 rounded-lg shrink-0" />
+                      <span className="text-xs font-bold truncate">{pet.name}</span>
+                    </button>
+                  );
+                },
+              )}
+            </div>
+          </div>
+
           <button
             type="submit"
             disabled={saving}

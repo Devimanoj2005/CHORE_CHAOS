@@ -244,7 +244,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'id', 'roomId', 'questId', 'questTitle', 'userId', 'username',
-          'proofUrl', 'note', 'approvalStatus', 'reviewedBy', 'submittedAt', 'reviewedAt'
+          'proofUrl', 'beforeProofUrl', 'afterProofUrl', 'note',
+          'approvalStatus', 'reviewedBy', 'submittedAt', 'reviewedAt'
         ])
         && isValidId(data.id)
         && isValidId(data.roomId)
@@ -253,6 +254,8 @@ service cloud.firestore {
         && isValidId(data.userId)
         && data.username is string && data.username.size() >= 1 && data.username.size() <= 40
         && data.proofUrl is string && data.proofUrl.size() <= 200000
+        && (!('beforeProofUrl' in data) || (data.beforeProofUrl is string && data.beforeProofUrl.size() <= 180000))
+        && (!('afterProofUrl' in data) || (data.afterProofUrl is string && data.afterProofUrl.size() <= 180000))
         && data.note is string && data.note.size() <= 300
         && data.approvalStatus in ['pending', 'approved', 'rejected']
         && data.reviewedBy is string && data.reviewedBy.size() <= 128

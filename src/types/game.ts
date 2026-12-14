@@ -141,6 +141,8 @@ export interface QuestSubmission {
   userId: string;
   username: string;
   proofUrl: string;
+  beforeProofUrl?: string;
+  afterProofUrl?: string;
   note: string;
   approvalStatus: 'pending' | 'approved' | 'rejected';
   reviewedBy: string;

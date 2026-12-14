@@ -10,6 +10,7 @@ import {
 } from '../services/gameService';
 import type { CustomReward, PlayerProfile, Room } from '../types/game';
 import { playCoinCollect } from '../utils/sound';
+import { PetPortrait } from './Artwork';
 
 interface RewardsShopViewProps {
   profile: PlayerProfile;
@@ -111,7 +112,7 @@ export function RewardsShopView({
       <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-[#160530]/90 border border-purple-400/20">
         {[
           { id: 'cosmetics', label: 'Character Gear & Frames' },
-          { id: 'pet', label: 'Virtual Pet Skins' },
+          { id: 'pet', label: `Virtual Pets (${petItems.length})` },
           { id: 'room', label: `Room Real-Life Rewards (${customRewards.length})` },
         ].map((t) => (
           <button
@@ -222,21 +223,36 @@ export function RewardsShopView({
             const equipped = isEquipped(item.id);
             return (
               <div key={item.id} className="chaos-card rounded-3xl p-5 flex flex-col justify-between gap-4">
-                <div className="flex items-start gap-3.5">
-                  <div
-                    className="h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 border border-white/20"
-                    style={{ backgroundColor: `${item.previewColor}33`, color: item.previewColor }}
-                  >
-                    <Sparkles className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <div className="text-[11px] font-semibold text-purple-200/70 capitalize">
-                      {item.category.replace('_', ' ')}
+                {item.category === 'pet_skin' ? (
+                  <div className="space-y-3">
+                    <PetPortrait
+                      petSkin={item.id}
+                      petHappiness={100}
+                      className="w-full h-44 rounded-2xl border border-purple-300/25"
+                    />
+                    <div>
+                      <div className="text-[11px] font-semibold text-[#FFB02E]">Virtual Pet Model</div>
+                      <h3 className="font-display text-lg font-bold text-white">{item.name}</h3>
+                      <p className="text-xs text-purple-200/80 mt-0.5">{item.description}</p>
                     </div>
-                    <h3 className="font-display text-base font-bold text-white">{item.name}</h3>
-                    <p className="text-xs text-purple-200/80 mt-1">{item.description}</p>
                   </div>
-                </div>
+                ) : (
+                  <div className="flex items-start gap-3.5">
+                    <div
+                      className="h-12 w-12 rounded-2xl flex items-center justify-center shrink-0 border border-white/20"
+                      style={{ backgroundColor: `${item.previewColor}33`, color: item.previewColor }}
+                    >
+                      <Sparkles className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <div className="text-[11px] font-semibold text-purple-200/70 capitalize">
+                        {item.category.replace('_', ' ')}
+                      </div>
+                      <h3 className="font-display text-base font-bold text-white">{item.name}</h3>
+                      <p className="text-xs text-purple-200/80 mt-1">{item.description}</p>
+                    </div>
+                  </div>
+                )}
 
                 <button
                   type="button"
