@@ -136,7 +136,6 @@ service cloud.firestore {
         && isValidId(data.id)
         && isValidId(data.userId)
         && isValidId(data.senderId)
-        && data.senderId == request.auth.uid
         && data.roomId is string && data.roomId.size() <= 128
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
         && data.message is string && data.message.size() >= 1 && data.message.size() <= 240
@@ -318,7 +317,6 @@ service cloud.firestore {
         && isValidId(data.id)
         && isValidId(data.roomId)
         && isValidId(data.senderId)
-        && data.senderId == request.auth.uid
         && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40
         && data.senderAvatar is string && data.senderAvatar.size() >= 1 && data.senderAvatar.size() <= 64
         && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
@@ -470,6 +468,7 @@ service cloud.firestore {
         allow create: if isValidId(userId) && isValidId(notifId) && isSignedIn()
           && isValidNotification(incoming())
           && incoming().id == notifId
+          && incoming().senderId == request.auth.uid
           && incoming().createdAt == request.time
           && (isOwner(userId) || (incoming().roomId != '' && isRoomMember(incoming().roomId)));
         allow update: if isValidId(userId) && isValidId(notifId) && isOwner(userId)
@@ -733,6 +732,7 @@ service cloud.firestore {
           && isValidMessage(incoming())
           && incoming().id == messageId
           && incoming().roomId == roomId
+          && incoming().senderId == request.auth.uid
           && incoming().createdAt == request.time;
         allow update: if isValidId(roomId) && isValidId(messageId) && isRoomMember(roomId)
           && isValidMessage(incoming())
@@ -741,6 +741,14 @@ service cloud.firestore {
           && incoming().senderId == existing().senderId
           && incoming().message == existing().message
           && incoming().createdAt == existing().createdAt
+          && incoming().fireCount >= existing().fireCount
+          && incoming().fireCount <= existing().fireCount + 1
+          && incoming().trophyCount >= existing().trophyCount
+          && incoming().trophyCount <= existing().trophyCount + 1
+          && incoming().laughCount >= existing().laughCount
+          && incoming().laughCount <= existing().laughCount + 1
+          && incoming().clapCount >= existing().clapCount
+          && incoming().clapCount <= existing().clapCount + 1
           && incoming().diff(existing()).affectedKeys().hasOnly(['fireCount', 'trophyCount', 'laughCount', 'clapCount']);
         allow delete: if isValidId(roomId) && isValidId(messageId) && isRoomMember(roomId)
           && (existing().senderId == request.auth.uid || isRoomOwner(roomId));

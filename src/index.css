@@ -80,13 +80,130 @@ h1, h2, h3, .font-display {
 
 /* Glowing XP and Boss HP bars */
 .xp-bar-fill {
-  background: linear-gradient(90deg, #ff8a24 0%, #ff3d8b 52%, #8b35ff 100%);
-  box-shadow: 0 0 14px rgba(255, 138, 36, 0.45);
+  background: linear-gradient(90deg, #ff8a24 0%, #ffc928 52%, #ff3d8b 100%);
+  box-shadow: 0 0 14px rgba(255, 138, 36, 0.5);
 }
 
 .boss-hp-fill {
   background: linear-gradient(90deg, #ff385c 0%, #ff6a2b 65%, #ff9f2e 100%);
   box-shadow: 0 0 16px rgba(255, 56, 92, 0.55);
+}
+
+/* === 3D Cartoon Game Lobby Design System === */
+.game-text-outline {
+  text-shadow:
+    0 2px 0 #150430,
+    -1px -1px 0 #150430,
+    1px -1px 0 #150430,
+    -1px 1px 0 #150430,
+    1px 1px 0 #150430;
+}
+
+.game-hud-bar {
+  background: linear-gradient(180deg, rgba(22, 6, 48, 0.96) 0%, rgba(36, 11, 75, 0.92) 100%);
+  border-bottom: 3px solid #130329;
+  box-shadow: 0 6px 20px rgba(8, 2, 20, 0.55);
+}
+
+.game-panel {
+  background: linear-gradient(180deg, rgba(46, 16, 98, 0.96) 0%, rgba(28, 8, 62, 0.98) 100%);
+  border: 3px solid #14032c;
+  box-shadow:
+    0 6px 0 #14032c,
+    0 14px 28px rgba(7, 2, 18, 0.65),
+    inset 0 2px 0 rgba(255, 255, 255, 0.18);
+}
+
+.game-btn-3d {
+  border: 3px solid #14032c;
+  position: relative;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), filter 120ms ease, box-shadow 120ms ease;
+}
+
+.game-btn-3d:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-2px);
+}
+
+.game-btn-3d:active:not(:disabled) {
+  transform: translateY(3px) scale(0.98);
+}
+
+.game-btn-yellow {
+  background: linear-gradient(180deg, #ffe259 0%, #ffc928 48%, #ff9914 100%);
+  box-shadow:
+    0 6px 0 #b85c00,
+    0 10px 20px rgba(0, 0, 0, 0.45),
+    inset 0 3px 0 rgba(255, 255, 255, 0.65);
+}
+
+.game-btn-yellow:active:not(:disabled) {
+  box-shadow:
+    0 2px 0 #b85c00,
+    0 4px 10px rgba(0, 0, 0, 0.4),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55);
+}
+
+.game-btn-orange {
+  background: linear-gradient(180deg, #ffab40 0%, #ff8a24 55%, #eb4d1c 100%);
+  box-shadow:
+    0 5px 0 #992607,
+    0 10px 18px rgba(0, 0, 0, 0.4),
+    inset 0 2px 0 rgba(255, 255, 255, 0.5);
+}
+
+.game-btn-orange:active:not(:disabled) {
+  box-shadow:
+    0 2px 0 #992607,
+    inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.game-btn-blue {
+  background: linear-gradient(180deg, #62ccff 0%, #42b9ff 55%, #1d7fe8 100%);
+  box-shadow:
+    0 5px 0 #0f4694,
+    0 10px 18px rgba(0, 0, 0, 0.4),
+    inset 0 2px 0 rgba(255, 255, 255, 0.55);
+}
+
+.game-btn-blue:active:not(:disabled) {
+  box-shadow:
+    0 2px 0 #0f4694,
+    inset 0 2px 0 rgba(255, 255, 255, 0.5);
+}
+
+.game-btn-purple {
+  background: linear-gradient(180deg, #a766ff 0%, #8b35ff 55%, #611bc7 100%);
+  box-shadow:
+    0 5px 0 #390b7d,
+    0 10px 18px rgba(0, 0, 0, 0.4),
+    inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.game-btn-purple:active:not(:disabled) {
+  box-shadow:
+    0 2px 0 #390b7d,
+    inset 0 2px 0 rgba(255, 255, 255, 0.4);
+}
+
+.game-btn-dark {
+  background: linear-gradient(180deg, #3a1775 0%, #240b4b 100%);
+  box-shadow:
+    0 4px 0 #120329,
+    inset 0 2px 0 rgba(255, 255, 255, 0.16);
+}
+
+.game-btn-dark:active:not(:disabled) {
+  box-shadow: 0 1px 0 #120329;
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.4s ease-in-out infinite;
 }
 
 /* Custom scrollbar */

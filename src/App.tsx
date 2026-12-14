@@ -74,6 +74,7 @@ function ChoreChaosApp() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const [activePage, setActivePage] = useState<AppPage>('home');
+  const [roomModalTrigger, setRoomModalTrigger] = useState(0);
   const [toast, setToast] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
 
   const inviteCodeParam =
@@ -236,18 +237,23 @@ function ChoreChaosApp() {
         joinedRooms={joinedRooms}
         notifications={notifications}
         pendingApprovalsCount={pendingForOthersCount}
+        hasActiveBoss={Boolean(activeBoss)}
         soundEnabled={soundEnabled}
         onToggleSound={handleToggleSound}
         onNotify={notify}
+        roomModalTrigger={roomModalTrigger}
       >
         {activePage === 'home' && (
           <DashboardView
             profile={profile}
             room={room}
+            members={members}
             quests={quests}
             activeBoss={activeBoss}
             activities={activities}
+            pendingApprovalsCount={pendingForOthersCount}
             onNavigate={setActivePage}
+            onOpenRooms={() => setRoomModalTrigger((n) => n + 1)}
             onNotify={notify}
           />
         )}
