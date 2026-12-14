@@ -553,7 +553,7 @@ service cloud.firestore {
 
       // Room Members (Doc ID = memberUid -> prevents joining twice!)
       match /members/{memberUid} {
-        allow get: if isValidId(roomId) && isValidId(memberUid) && isRoomMember(roomId);
+        allow get: if isValidId(roomId) && isValidId(memberUid) && isSignedIn() && (memberUid == request.auth.uid || isRoomMember(roomId));
         allow list: if isValidId(roomId) && isRoomMember(roomId);
         allow create: if isValidId(roomId) && isValidId(memberUid)
           && isSignedIn()

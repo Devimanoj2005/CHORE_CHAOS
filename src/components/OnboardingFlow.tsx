@@ -70,7 +70,16 @@ export function OnboardingFlow({
         onComplete({ ...profile, currentRoomId: room.id });
       }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Could not enter room.');
+      if (err instanceof Error) {
+        try {
+          const parsed = JSON.parse(err.message) as { error?: string };
+          setError(parsed.error || err.message);
+        } catch {
+          setError(err.message);
+        }
+      } else {
+        setError('Could not enter room.');
+      }
     } finally {
       setLoading(false);
     }
@@ -160,7 +169,7 @@ export function OnboardingFlow({
               </div>
 
               {error && (
-                <div className="rounded-xl bg-rose-500/15 border border-rose-400/30 p-3 text-xs text-rose-200">
+                <div className="rounded-xl bg-rose-500/15 border border-rose-400/30 p-3 text-xs text-rose-200 break-words">
                   {error}
                 </div>
               )}
@@ -282,7 +291,7 @@ export function OnboardingFlow({
               )}
 
               {error && (
-                <div className="rounded-xl bg-rose-500/15 border border-rose-400/30 p-3 text-xs text-rose-200">
+                <div className="rounded-xl bg-rose-500/15 border border-rose-400/30 p-3 text-xs text-rose-200 break-words">
                   {error}
                 </div>
               )}
