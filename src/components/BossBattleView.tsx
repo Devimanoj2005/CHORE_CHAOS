@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { Swords, Target, Gift, Clock, Zap, Trophy, Plus } from 'lucide-react';
+import { Swords, Target, Gift, Clock, Zap, Trophy, Plus, Gamepad2 } from 'lucide-react';
 import { BOSS_CATALOG, DIFFICULTY_REWARDS } from '../data/gameCatalog';
 import { completeQuestDirect, spawnBoss } from '../services/gameService';
 import type {
@@ -22,6 +22,7 @@ interface BossBattleViewProps {
   contributions: BossContribution[];
   quests: Quest[];
   onNavigate: (page: AppPage) => void;
+  onPlayBlitz?: () => void;
   onNotify: (msg: string, tone?: 'success' | 'error') => void;
 }
 
@@ -32,6 +33,7 @@ export function BossBattleView({
   contributions,
   quests,
   onNavigate,
+  onPlayBlitz,
   onNotify,
 }: BossBattleViewProps) {
   const [spawning, setSpawning] = useState(false);
@@ -137,7 +139,7 @@ export function BossBattleView({
       {activeBoss ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Center Stage Boss Card (Matching Reference Screen 2) */}
-          <div className="lg:col-span-7 chaos-card rounded-3xl p-5 sm:p-6 space-y-5">
+          <div className="lg:col-span-7 game-panel rounded-3xl p-5 sm:p-6 space-y-5">
             <motion.div
               animate={hitFlash ? { x: [-8, 8, -6, 6, 0] } : { y: [0, -4, 0] }}
               transition={hitFlash ? { duration: 0.35 } : { duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
@@ -205,14 +207,26 @@ export function BossBattleView({
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onNavigate('quests')}
-              className="btn-chaos-orange w-full rounded-2xl py-3.5 text-base font-bold text-white inline-flex items-center justify-center gap-2"
-            >
-              <Swords className="h-5 w-5" />
-              Strike via Quest Board
-            </button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {onPlayBlitz && (
+                <button
+                  type="button"
+                  onClick={onPlayBlitz}
+                  className="game-btn-3d game-btn-yellow w-full rounded-2xl py-3.5 text-sm sm:text-base font-display font-bold text-white inline-flex items-center justify-center gap-2"
+                >
+                  <Gamepad2 className="h-5 w-5" />
+                  <span className="game-text-outline">PLAY CHAOS BLITZ!</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onNavigate('quests')}
+                className="game-btn-3d game-btn-orange w-full rounded-2xl py-3.5 text-sm sm:text-base font-display font-bold text-white inline-flex items-center justify-center gap-2"
+              >
+                <Swords className="h-5 w-5" />
+                <span className="game-text-outline">Strike via Quest Board</span>
+              </button>
+            </div>
           </div>
 
           {/* Right Column: Quick Strikes + Group Damage */}

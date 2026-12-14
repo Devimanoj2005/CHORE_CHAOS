@@ -4,7 +4,6 @@ import {
   Dices,
   Sparkles,
   Swords,
-  Play,
   Check,
   Coins,
   Heart,
@@ -14,9 +13,8 @@ import {
   Trophy,
   X,
   ArrowRight,
-  MessageSquareWarning,
   Users,
-  Clock,
+  Timer,
 } from 'lucide-react';
 import {
   GAME_MODES,
@@ -24,7 +22,6 @@ import {
   ROAST_MESSAGES,
   WHEEL_PRIZES,
   getLevelProgress,
-  getLevelTitle,
 } from '../data/gameCatalog';
 import {
   completeQuestDirect,
@@ -59,6 +56,8 @@ interface DashboardViewProps {
   activities: RoomActivity[];
   pendingApprovalsCount: number;
   onNavigate: (page: AppPage) => void;
+  onPlay: () => void;
+  onStartQuestRun: (questId: string) => void;
   onOpenRooms: () => void;
   onNotify: (msg: string, tone?: 'success' | 'error') => void;
 }
@@ -84,6 +83,8 @@ export function DashboardView({
   activities,
   pendingApprovalsCount,
   onNavigate,
+  onPlay,
+  onStartQuestRun,
   onOpenRooms,
   onNotify,
 }: DashboardViewProps) {
@@ -247,12 +248,12 @@ export function DashboardView({
         </div>
       )}
 
-      {/* === LOBBY HUD OVERLAY LAYOUT === */}
+      {/* === LOBBY HUD OVERLAY LAYOUT (MATCHING REFERENCE SCREENSHOT) === */}
       <div className="relative z-10 pointer-events-none flex-1 flex flex-col justify-between p-3 sm:p-4 lg:p-5 gap-3">
-        {/* TOP-MIDDLE BRAND CREST & ROOM INVITE */}
+        {/* TOP ROW: LEFT MENU + LOGO CREST + RIGHT MISSIONS/PARTY & PROMO CARD */}
         <div className="flex items-start justify-between gap-3">
-          {/* LEFT COLUMN: SHOP / CUSTOMIZE / FRIENDS / WORKSHOP */}
-          <div className="pointer-events-auto flex flex-row lg:flex-col gap-2 sm:gap-2.5 w-full lg:w-[116px] overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
+          {/* LEFT COLUMN: SHOP (GOLD), CUSTOMIZE (SKY), FRIENDS (SKY), WORKSHOP (SKY) */}
+          <div className="pointer-events-auto flex flex-row lg:flex-col gap-2 sm:gap-2.5 w-full lg:w-[96px] overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
             {/* 1. SHOP */}
             <button
               type="button"
@@ -260,15 +261,15 @@ export function DashboardView({
               className="game-btn-3d game-btn-yellow rounded-2xl p-2 flex flex-col items-center justify-center min-w-[78px] lg:w-full relative shrink-0"
             >
               {profile.coins >= 80 && (
-                <span className="absolute -top-1.5 -right-1.5 rounded-md bg-emerald-500 border-2 border-[#14032c] px-1.5 py-0.5 text-[9px] font-display font-bold text-white">
+                <span className="absolute -top-1.5 -right-1 rounded bg-[#22C55E] border-2 border-[#081A36] px-1.5 py-0 text-[9px] font-display font-bold text-white leading-tight">
                   FREE
                 </span>
               )}
               <svg viewBox="0 0 64 52" className="w-11 h-9 sm:w-12 sm:h-10 drop-shadow" aria-hidden="true">
-                <path d="M10 20 L54 20 L50 47 L14 47 Z" fill="#FFFFFF" stroke="#14032c" strokeWidth="3.5" strokeLinejoin="round" />
-                <path d="M8 20 Q14 7 20 20 Q26 7 32 20 Q38 7 44 20 Q50 7 56 20 Z" fill="#8B35FF" stroke="#14032c" strokeWidth="3" strokeLinejoin="round" />
-                <rect x="25" y="28" width="14" height="19" rx="3" fill="#42B9FF" stroke="#14032c" strokeWidth="3" />
-                <circle cx="32" cy="10" r="5" fill="#FF8A24" stroke="#14032c" strokeWidth="2.5" />
+                <path d="M12 21 L52 21 L49 46 L15 46 Z" fill="#FFFFFF" stroke="#081A36" strokeWidth="3.5" strokeLinejoin="round" />
+                <path d="M9 21 Q15 8 21 21 Q27 8 33 21 Q39 8 45 21 Q51 8 55 21 Z" fill="#EF4444" stroke="#081A36" strokeWidth="3" strokeLinejoin="round" />
+                <rect x="26" y="29" width="12" height="17" rx="2.5" fill="#1EA6FF" stroke="#081A36" strokeWidth="3" />
+                <rect x="16" y="28" width="7" height="7" rx="1.5" fill="#BAE6FD" stroke="#081A36" strokeWidth="2.2" />
               </svg>
               <span className="font-display text-xs sm:text-sm font-bold text-white game-text-outline mt-0.5">
                 Shop
@@ -279,15 +280,15 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('profile')}
-              className="game-btn-3d game-btn-blue rounded-2xl p-2 flex flex-col items-center justify-center min-w-[78px] lg:w-full shrink-0"
+              className="game-btn-3d game-btn-sky rounded-2xl p-2 flex flex-col items-center justify-center min-w-[78px] lg:w-full shrink-0"
             >
               <svg viewBox="0 0 64 52" className="w-11 h-9 sm:w-12 sm:h-10 drop-shadow" aria-hidden="true">
-                <circle cx="32" cy="30" r="15" fill="#FFD7BA" stroke="#14032c" strokeWidth="3.5" />
-                <path d="M16 25 C16 11, 48 11, 48 25 Z" fill="#34D399" stroke="#14032c" strokeWidth="3.5" />
-                <rect x="30" y="19" width="22" height="6" rx="3" fill="#10B981" stroke="#14032c" strokeWidth="3" />
-                <rect x="25" y="29" width="3.5" height="6" rx="1.7" fill="#14032c" />
-                <rect x="35" y="29" width="3.5" height="6" rx="1.7" fill="#14032c" />
-                <circle cx="51" cy="14" r="6" fill="#FFC928" stroke="#14032c" strokeWidth="2.5" />
+                <circle cx="44" cy="24" r="9.5" fill="#FF9F43" stroke="#081A36" strokeWidth="3" />
+                <circle cx="30" cy="30" r="14.5" fill="#FFD7BA" stroke="#081A36" strokeWidth="3.5" />
+                <path d="M14 25 C14 11, 46 11, 46 25 Z" fill="#22C55E" stroke="#081A36" strokeWidth="3.5" />
+                <rect x="28" y="19" width="21" height="6" rx="3" fill="#16A34A" stroke="#081A36" strokeWidth="3" />
+                <rect x="23" y="29" width="3.5" height="6" rx="1.7" fill="#081A36" />
+                <rect x="33" y="29" width="3.5" height="6" rx="1.7" fill="#081A36" />
               </svg>
               <span className="font-display text-xs sm:text-sm font-bold text-white game-text-outline mt-0.5">
                 Customize
@@ -298,18 +299,18 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('lobby')}
-              className="game-btn-3d game-btn-purple rounded-2xl p-2 flex flex-col items-center justify-center min-w-[78px] lg:w-full relative shrink-0"
+              className="game-btn-3d game-btn-sky rounded-2xl p-2 flex flex-col items-center justify-center min-w-[78px] lg:w-full relative shrink-0"
             >
-              <span className="absolute -top-1.5 -right-1.5 rounded-full bg-[#42B9FF] border-2 border-[#14032c] px-1.5 py-0.5 text-[9px] font-display font-bold text-[#14032c] tabular-nums">
+              <span className="absolute -top-1.5 -right-1 rounded-md bg-[#FFD028] border-2 border-[#081A36] px-1.5 py-0 text-[9px] font-display font-bold text-[#081A36] tabular-nums">
                 {onlineCount}
               </span>
               <svg viewBox="0 0 64 52" className="w-11 h-9 sm:w-12 sm:h-10 drop-shadow" aria-hidden="true">
-                <circle cx="17" cy="21" r="7" fill="#FFC928" stroke="#14032c" strokeWidth="3" />
-                <path d="M8 44 C8 32, 26 32, 26 44 Z" fill="#FF8A24" stroke="#14032c" strokeWidth="3" />
-                <circle cx="47" cy="21" r="7" fill="#C084FC" stroke="#14032c" strokeWidth="3" />
-                <path d="M38 44 C38 32, 56 32, 56 44 Z" fill="#8B35FF" stroke="#14032c" strokeWidth="3" />
-                <circle cx="32" cy="18" r="8.5" fill="#FFD7BA" stroke="#14032c" strokeWidth="3" />
-                <path d="M20 46 C20 30, 44 30, 44 46 Z" fill="#34D399" stroke="#14032c" strokeWidth="3" />
+                <circle cx="17" cy="21" r="7" fill="#FFD028" stroke="#081A36" strokeWidth="3" />
+                <path d="M8 44 C8 32, 26 32, 26 44 Z" fill="#FF8A24" stroke="#081A36" strokeWidth="3" />
+                <circle cx="47" cy="21" r="7" fill="#C084FC" stroke="#081A36" strokeWidth="3" />
+                <path d="M38 44 C38 32, 56 32, 56 44 Z" fill="#8B35FF" stroke="#081A36" strokeWidth="3" />
+                <circle cx="32" cy="18" r="8.5" fill="#FFD7BA" stroke="#081A36" strokeWidth="3" />
+                <path d="M20 46 C20 30, 44 30, 44 46 Z" fill="#22C55E" stroke="#081A36" strokeWidth="3" />
               </svg>
               <span className="font-display text-xs sm:text-sm font-bold text-white game-text-outline mt-0.5">
                 Friends
@@ -320,20 +321,20 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('quests')}
-              className="game-btn-3d game-btn-orange rounded-2xl p-2 flex flex-col items-center justify-center min-w-[78px] lg:w-full relative shrink-0"
+              className="game-btn-3d game-btn-sky rounded-2xl p-2 flex flex-col items-center justify-center min-w-[78px] lg:w-full relative shrink-0"
             >
               {openQuests.length > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 rounded-full bg-[#FFC928] border-2 border-[#14032c] px-1.5 py-0.5 text-[9px] font-display font-bold text-[#14032c] tabular-nums">
+                <span className="absolute -top-1.5 -right-1 rounded-md bg-[#FF3D57] border-2 border-[#081A36] px-1.5 py-0 text-[9px] font-display font-bold text-white tabular-nums">
                   {openQuests.length}
                 </span>
               )}
               <svg viewBox="0 0 64 52" className="w-11 h-9 sm:w-12 sm:h-10 drop-shadow" aria-hidden="true">
-                <line x1="16" y1="42" x2="46" y2="12" stroke="#14032c" strokeWidth="9" strokeLinecap="round" />
-                <line x1="16" y1="42" x2="46" y2="12" stroke="#42B9FF" strokeWidth="4.5" strokeLinecap="round" />
-                <path d="M38 10 L54 26 L47 32 L32 17 Z" fill="#FFC928" stroke="#14032c" strokeWidth="3" strokeLinejoin="round" />
-                <line x1="48" y1="42" x2="18" y2="12" stroke="#14032c" strokeWidth="9" strokeLinecap="round" />
-                <line x1="48" y1="42" x2="18" y2="12" stroke="#FF3D8B" strokeWidth="4.5" strokeLinecap="round" />
-                <circle cx="17" cy="14" r="7" fill="#FFFFFF" stroke="#14032c" strokeWidth="3" />
+                <line x1="16" y1="42" x2="46" y2="12" stroke="#081A36" strokeWidth="9" strokeLinecap="round" />
+                <line x1="16" y1="42" x2="46" y2="12" stroke="#E2E8F0" strokeWidth="4.5" strokeLinecap="round" />
+                <circle cx="45" cy="13" r="6" fill="#CBD5E1" stroke="#081A36" strokeWidth="3" />
+                <line x1="48" y1="42" x2="18" y2="12" stroke="#081A36" strokeWidth="9" strokeLinecap="round" />
+                <line x1="48" y1="42" x2="18" y2="12" stroke="#EF4444" strokeWidth="4.5" strokeLinecap="round" />
+                <path d="M12 10 L21 15 L15 21 Z" fill="#FFD028" stroke="#081A36" strokeWidth="2.5" strokeLinejoin="round" />
               </svg>
               <span className="font-display text-xs sm:text-sm font-bold text-white game-text-outline mt-0.5">
                 Workshop
@@ -341,52 +342,48 @@ export function DashboardView({
             </button>
           </div>
 
-          {/* CENTER-TOP LOGO CREST (Non-intrusive, top-left of open stage) */}
-          <div className="hidden lg:flex flex-col items-start gap-2 mr-auto pl-2 pt-1 pointer-events-auto">
-            <div className="flex items-center gap-2.5">
-              <img
-                src="/assets/aistudio/Chore_Chaos_Neon_Crown_Mascot_a098f6a6.png"
-                alt="Chore Chaos"
-                className="h-14 w-14 rounded-2xl border-2 border-[#FFC928] shadow-xl object-cover"
-              />
-              <div>
-                <div className="font-display text-2xl font-bold tracking-tight text-white game-text-outline leading-none">
-                  CHORE <span className="text-[#FFC928]">CHAOS</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={onOpenRooms}
-                  className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-[#1A063A]/90 border-2 border-[#4C1D95] px-2.5 py-0.5 text-[11px] font-bold text-purple-100 hover:border-[#FFC928] transition-colors"
-                >
-                  <Users className="h-3 w-3 text-[#42B9FF]" />
-                  <span>{room?.roomName || 'Solo Realm'}</span>
-                  {room?.inviteCode && <span className="font-mono text-[#FFC928]">· {room.inviteCode}</span>}
-                </button>
+          {/* TOP-LEFT ARCADE TITLE EMBLEM (NEXT TO SHOP, LIKE REFERENCE LOGO) */}
+          <div className="hidden lg:flex flex-col items-start gap-1.5 mr-auto pl-2 pt-2 pointer-events-auto">
+            <div className="select-none">
+              <div className="inline-block -rotate-3 rounded-lg bg-[#EF4444] border-2 border-[#081A36] px-2.5 py-0.5 font-display text-[11px] font-bold tracking-wider text-white shadow">
+                CHORE RPG
+              </div>
+              <div className="-mt-1 font-display text-3xl font-extrabold tracking-tight text-[#FFE23B] game-text-outline leading-none">
+                CHORE <span className="text-white">CHAOS</span>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={onOpenRooms}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#08234A]/85 border-2 border-[#081A36] px-2.5 py-0.5 text-[11px] font-bold text-sky-100 hover:border-[#FFD028] transition-colors shadow"
+            >
+              <Users className="h-3 w-3 text-[#52CEFF]" />
+              <span>{room?.roomName || 'Solo Realm'}</span>
+              {room?.inviteCode && <span className="font-mono text-[#FFD028]">· {room.inviteCode}</span>}
+            </button>
           </div>
 
-          {/* RIGHT COLUMN (Desktop): MISSIONS + PARTY + BOSS EVENT CARD */}
-          <div className="hidden lg:flex flex-col items-end gap-3 w-[310px] pointer-events-auto">
+          {/* RIGHT COLUMN (Desktop): MISSIONS + PARTY + PROMO EVENT CARD + DOTS */}
+          <div className="hidden lg:flex flex-col items-end gap-2.5 w-[290px] pointer-events-auto">
             {/* Top Pair: MISSIONS & PARTY */}
-            <div className="grid grid-cols-2 gap-2.5 w-[220px]">
+            <div className="grid grid-cols-2 gap-2.5 w-[202px]">
               <button
                 type="button"
                 onClick={() => setShowMissions(true)}
-                className="game-btn-3d game-btn-blue rounded-2xl p-2.5 flex flex-col items-center justify-center relative"
+                className="game-btn-3d game-btn-sky rounded-2xl p-2 flex flex-col items-center justify-center relative"
               >
                 {openQuests.length + pendingApprovalsCount > 0 && (
-                  <span className="absolute -top-2 -right-2 h-6 min-w-[24px] px-1.5 rounded-lg bg-[#FF3D57] border-2 border-[#14032c] font-display text-xs font-bold text-white flex items-center justify-center tabular-nums">
+                  <span className="absolute -top-1.5 -right-1.5 h-6 min-w-[24px] px-1.5 rounded-md bg-[#FF3D57] border-2 border-[#081A36] font-display text-xs font-bold text-white flex items-center justify-center tabular-nums">
                     {openQuests.length + pendingApprovalsCount}
                   </span>
                 )}
                 <svg viewBox="0 0 60 50" className="w-11 h-9 drop-shadow" aria-hidden="true">
-                  <circle cx="30" cy="26" r="19" fill="#FF3D57" stroke="#14032c" strokeWidth="3.5" />
-                  <circle cx="30" cy="26" r="12" fill="#FFFFFF" stroke="#14032c" strokeWidth="2.5" />
-                  <circle cx="30" cy="26" r="5" fill="#FF3D57" />
-                  <line x1="30" y1="26" x2="48" y2="8" stroke="#FFC928" strokeWidth="4" strokeLinecap="round" />
+                  <circle cx="30" cy="26" r="18" fill="#EF4444" stroke="#081A36" strokeWidth="3.5" />
+                  <circle cx="30" cy="26" r="11" fill="#FFFFFF" stroke="#081A36" strokeWidth="2.5" />
+                  <circle cx="30" cy="26" r="4.5" fill="#EF4444" />
+                  <line x1="30" y1="26" x2="48" y2="8" stroke="#FFD028" strokeWidth="4" strokeLinecap="round" />
                 </svg>
-                <span className="font-display text-xs font-bold text-white game-text-outline mt-1">
+                <span className="font-display text-xs font-bold text-white game-text-outline mt-0.5">
                   Missions
                 </span>
               </button>
@@ -394,107 +391,137 @@ export function DashboardView({
               <button
                 type="button"
                 onClick={() => onNavigate('lobby')}
-                className="game-btn-3d game-btn-blue rounded-2xl p-2.5 flex flex-col items-center justify-center relative"
+                className="game-btn-3d game-btn-sky rounded-2xl p-2 flex flex-col items-center justify-center relative"
               >
-                <span className="absolute -top-2 -right-2 h-6 min-w-[24px] px-1.5 rounded-lg bg-[#FFC928] border-2 border-[#14032c] font-display text-xs font-bold text-[#14032c] flex items-center justify-center tabular-nums">
+                <span className="absolute -top-1.5 -right-1.5 h-6 min-w-[24px] px-1.5 rounded-md bg-[#FFD028] border-2 border-[#081A36] font-display text-xs font-bold text-[#081A36] flex items-center justify-center tabular-nums">
                   {members.length}
                 </span>
                 <svg viewBox="0 0 60 50" className="w-11 h-9 drop-shadow" aria-hidden="true">
-                  <circle cx="38" cy="28" r="14" fill="#1D7FE8" stroke="#14032c" strokeWidth="3" />
-                  <circle cx="24" cy="24" r="15" fill="#FFFFFF" stroke="#14032c" strokeWidth="3.5" />
-                  <circle cx="19" cy="21" r="2.6" fill="#14032c" />
-                  <circle cx="29" cy="21" r="2.6" fill="#14032c" />
-                  <path d="M18 28 Q24 34 30 28" stroke="#14032c" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+                  <circle cx="38" cy="28" r="13" fill="#0774D4" stroke="#081A36" strokeWidth="3" />
+                  <circle cx="24" cy="24" r="14" fill="#FFFFFF" stroke="#081A36" strokeWidth="3.5" />
+                  <circle cx="19" cy="21" r="2.6" fill="#081A36" />
+                  <circle cx="29" cy="21" r="2.6" fill="#081A36" />
+                  <path d="M18 28 Q24 34 30 28" stroke="#081A36" strokeWidth="2.8" fill="none" strokeLinecap="round" />
                 </svg>
-                <span className="font-display text-xs font-bold text-white game-text-outline mt-1">
+                <span className="font-display text-xs font-bold text-white game-text-outline mt-0.5">
                   Party
                 </span>
               </button>
             </div>
 
-            {/* Promotional Boss Battle Event / Carousel Card */}
-            <div className="game-panel w-full rounded-3xl overflow-hidden">
+            {/* Promotional Boss Event / Carousel Card */}
+            <div className="w-full rounded-2xl border-[3px] border-[#081A36] bg-[#0B1C40] shadow-[0_6px_0_#081A36] overflow-hidden">
               {promoSlide === 0 && (
-                <div>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onNavigate('battle')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') onNavigate('battle');
+                  }}
+                  className="cursor-pointer group"
+                >
                   {activeBoss ? (
                     <>
-                      <div className="relative h-32 w-full overflow-hidden border-b-2 border-[#14032c]">
-                        <BossArtwork bossKey={activeBoss.bossKey} className="w-full h-full object-cover" />
-                        <div className="absolute top-2 left-2 rounded-lg bg-[#14032c]/90 border border-[#FFC928]/70 px-2 py-0.5 text-[11px] font-mono font-bold text-[#FFC928] inline-flex items-center gap-1 tabular-nums">
-                          <Clock className="h-3 w-3" />
+                      <div className="relative h-32 w-full overflow-hidden border-b-2 border-[#081A36]">
+                        <BossArtwork
+                          bossKey={activeBoss.bossKey}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute top-2 left-2 rounded-md bg-[#081A36]/90 border border-white/20 px-2 py-0.5 text-[11px] font-display font-bold text-white inline-flex items-center gap-1 tabular-nums">
                           {formatBossCountdown(activeBoss.expiresAt, nowMs)}
                         </div>
-                        <div className="absolute top-2 right-2 rounded-lg bg-[#FF3D8B] border border-[#14032c] px-2 py-0.5 text-[10px] font-display font-bold text-white">
-                          BOSS EVENT
-                        </div>
-                      </div>
-                      <div className="p-3.5 space-y-2.5">
-                        <div>
-                          <div className="font-display text-base font-bold text-white leading-tight">
-                            {activeBoss.bossName}
-                          </div>
-                          <p className="text-xs text-purple-200/85 mt-0.5 line-clamp-2">{activeBoss.mission}</p>
-                        </div>
-
-                        <div>
-                          <div className="flex items-center justify-between text-[11px] font-bold mb-1">
-                            <span className="text-[#FFC928]">+{activeBoss.xpReward} XP · +{activeBoss.coinReward}c</span>
-                            <span className="font-mono text-purple-100 tabular-nums">
-                              {activeBoss.currentHealth}/{activeBoss.maxHealth} HP
-                            </span>
-                          </div>
-                          <div className="h-2.5 w-full rounded-full bg-[#130329] border border-purple-500/30 overflow-hidden">
+                        <div className="absolute bottom-2 left-2 right-2">
+                          <div className="h-2 w-full rounded-full bg-[#081A36]/90 border border-white/25 overflow-hidden">
                             <div className="h-full boss-hp-fill rounded-full" style={{ width: `${bossPercent}%` }} />
                           </div>
                         </div>
-
-                        <button
-                          type="button"
-                          onClick={() => onNavigate('battle')}
-                          className="game-btn-3d game-btn-orange w-full rounded-xl py-2 text-xs font-display font-bold text-white inline-flex items-center justify-center gap-1.5"
-                        >
-                          <Swords className="h-4 w-4" />
-                          <span className="game-text-outline">JOIN BOSS BATTLE</span>
-                        </button>
+                      </div>
+                      <div className="bg-[#0B1C40] px-3 py-2 text-center">
+                        <div className="font-display text-sm font-bold text-white game-text-outline truncate">
+                          Battle {activeBoss.bossName}!
+                        </div>
                       </div>
                     </>
                   ) : (
-                    <div className="p-4 text-center space-y-2.5">
-                      <Swords className="h-8 w-8 text-[#FFC928] mx-auto" />
-                      <div className="font-display text-base font-bold text-white">Summon Next Boss!</div>
-                      <p className="text-xs text-purple-200/80">All bosses defeated! Enter the arena to spawn a new monster.</p>
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('battle')}
-                        className="game-btn-3d game-btn-orange w-full rounded-xl py-2 text-xs font-display font-bold text-white"
-                      >
-                        OPEN BATTLE ARENA
-                      </button>
+                    <div className="p-4 text-center space-y-2 bg-gradient-to-b from-[#163675] to-[#0B1C40]">
+                      <Swords className="h-8 w-8 text-[#FFD028] mx-auto" />
+                      <div className="font-display text-sm font-bold text-white">Summon Next Boss!</div>
+                      <p className="text-[11px] text-sky-100/80">Click to enter Arena &amp; spawn a boss.</p>
                     </div>
                   )}
                 </div>
               )}
 
               {promoSlide === 1 && (
-                <div className="p-3.5 space-y-2.5">
+                <div className="p-3.5 space-y-2.5 bg-gradient-to-b from-[#163675] to-[#0B1C40]">
                   <div className="flex items-center justify-between">
-                    <span className="font-display text-sm font-bold text-[#42B9FF]">Squad Activity</span>
+                    <span className="font-display text-sm font-bold text-[#FFD028]">
+                      {profile.petName || petInfo.label} ({profile.petHappiness}%)
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handlePetAction('pet')}
+                        className="game-btn-3d game-btn-purple rounded-lg px-2 py-1 text-[10px] font-display font-bold text-white inline-flex items-center gap-1"
+                      >
+                        <Heart className="h-3 w-3 text-pink-300 fill-current" />
+                        Pet
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePetAction('treat')}
+                        className="game-btn-3d game-btn-orange rounded-lg px-2 py-1 text-[10px] font-display font-bold text-white inline-flex items-center gap-1"
+                      >
+                        <Coins className="h-3 w-3 text-[#FFD028]" />
+                        15
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setWheelResult(null);
+                        setShowWheel(true);
+                      }}
+                      className="game-btn-3d game-btn-yellow rounded-xl py-2 text-xs font-display font-bold text-[#081A36] inline-flex items-center justify-center gap-1"
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Spin Wheel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRandomChaos}
+                      className="game-btn-3d game-btn-sky rounded-xl py-2 text-xs font-display font-bold text-white inline-flex items-center justify-center gap-1"
+                    >
+                      <Dices className="h-3.5 w-3.5" />
+                      Random
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {promoSlide === 2 && (
+                <div className="p-3.5 space-y-2 bg-gradient-to-b from-[#163675] to-[#0B1C40]">
+                  <div className="flex items-center justify-between">
+                    <span className="font-display text-xs font-bold text-[#52CEFF]">Squad Feed</span>
                     <button
                       type="button"
                       onClick={() => onNavigate('lobby')}
-                      className="text-[11px] font-bold text-[#FFC928] hover:underline"
+                      className="text-[11px] font-bold text-[#FFD028] hover:underline"
                     >
-                      Open Chat
+                      Roast / Chat
                     </button>
                   </div>
                   {activities.length === 0 ? (
-                    <p className="text-xs text-purple-200/75 py-4 text-center">Complete a chore to light up the feed!</p>
+                    <p className="text-[11px] text-sky-100/80 py-2 text-center">&ldquo;{roastTip}&rdquo;</p>
                   ) : (
-                    <div className="space-y-1.5 max-h-40 overflow-y-auto">
-                      {activities.slice(0, 4).map((act) => (
+                    <div className="space-y-1 max-h-24 overflow-y-auto">
+                      {activities.slice(0, 3).map((act) => (
                         <div
                           key={act.id}
-                          className="rounded-xl bg-[#160530] border border-purple-500/25 px-2.5 py-2 text-[11px] text-purple-100"
+                          className="rounded-lg bg-[#081A36]/80 px-2 py-1 text-[10px] text-sky-100 truncate"
                         >
                           {act.text}
                         </div>
@@ -503,61 +530,44 @@ export function DashboardView({
                   )}
                 </div>
               )}
+            </div>
 
-              {promoSlide === 2 && (
-                <div className="p-4 space-y-3">
-                  <div className="flex items-center gap-2 text-[#FF8A24] font-display font-bold text-sm">
-                    <MessageSquareWarning className="h-4 w-4" />
-                    Chaos Roast Mode
-                  </div>
-                  <p className="text-xs text-purple-100 leading-relaxed">&ldquo;{roastTip}&rdquo;</p>
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('lobby')}
-                    className="game-btn-3d game-btn-purple w-full rounded-xl py-2 text-xs font-display font-bold text-white"
-                  >
-                    Send Roast in Squad Party
-                  </button>
-                </div>
-              )}
-
-              {/* Carousel Selector Dots */}
-              <div className="flex items-center justify-center gap-2 pb-2.5 pt-0.5 bg-[#1B063B]">
-                {[0, 1, 2].map((idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    aria-label={`Promo slide ${idx + 1}`}
-                    onClick={() => setPromoSlide(idx as 0 | 1 | 2)}
-                    className={`h-2.5 rounded-full transition-all ${
-                      promoSlide === idx ? 'w-5 bg-[#FFC928]' : 'w-2.5 bg-purple-400/40 hover:bg-purple-300/70'
-                    }`}
-                  />
-                ))}
-              </div>
+            {/* Carousel Dots Directly Under Card (Like Reference) */}
+            <div className="flex items-center justify-center gap-2 w-full">
+              {[0, 1, 2].map((idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  aria-label={`Promo slide ${idx + 1}`}
+                  onClick={() => setPromoSlide(idx as 0 | 1 | 2)}
+                  className={`h-2.5 w-2.5 rounded-full border border-[#081A36] transition-all ${
+                    promoSlide === idx ? 'bg-[#FFD028] scale-110' : 'bg-white/60 hover:bg-white'
+                  }`}
+                />
+              ))}
             </div>
           </div>
         </div>
 
         {/* === MOBILE / TABLET CENTER OPEN VIEWPORT SPACER FOR 3D HERO === */}
-        <div className="min-h-[250px] sm:min-h-[300px] lg:hidden flex flex-col items-center justify-end pb-1 pointer-events-none">
-          <span className="rounded-full bg-[#14032c]/80 border border-purple-400/35 px-3 py-1 text-[11px] font-display font-semibold text-purple-100">
+        <div className="min-h-[240px] sm:min-h-[290px] lg:hidden flex flex-col items-center justify-end pb-1 pointer-events-none">
+          <span className="rounded-full bg-[#08234A]/80 border border-white/25 px-3 py-1 text-[11px] font-display font-semibold text-white">
             Drag to spin hero · Tap to cheer!
           </span>
         </div>
 
         {/* === MOBILE / TABLET MISSIONS + PARTY + BOSS CARD === */}
-        <div className="lg:hidden pointer-events-auto space-y-3">
+        <div className="lg:hidden pointer-events-auto space-y-2.5">
           <div className="grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={() => setShowMissions(true)}
-              className="game-btn-3d game-btn-blue rounded-2xl py-2.5 px-3 flex items-center justify-center gap-2 relative"
+              className="game-btn-3d game-btn-sky rounded-2xl py-2.5 px-3 flex items-center justify-center gap-2 relative"
             >
-              <Sparkles className="h-5 w-5 text-[#FFC928]" />
+              <Sparkles className="h-5 w-5 text-[#FFD028]" />
               <span className="font-display text-sm font-bold text-white game-text-outline">Missions</span>
               {openQuests.length > 0 && (
-                <span className="rounded-md bg-[#FF3D57] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                <span className="rounded-md bg-[#FF3D57] border border-[#081A36] px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
                   {openQuests.length}
                 </span>
               )}
@@ -565,9 +575,9 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('lobby')}
-              className="game-btn-3d game-btn-purple rounded-2xl py-2.5 px-3 flex items-center justify-center gap-2"
+              className="game-btn-3d game-btn-sky rounded-2xl py-2.5 px-3 flex items-center justify-center gap-2"
             >
-              <Users className="h-5 w-5 text-[#42B9FF]" />
+              <Users className="h-5 w-5 text-white" />
               <span className="font-display text-sm font-bold text-white game-text-outline">
                 Party ({members.length})
               </span>
@@ -577,11 +587,11 @@ export function DashboardView({
           {activeBoss && (
             <div className="game-panel rounded-2xl p-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[10px] font-mono font-bold text-[#FFC928]">
+                <div className="text-[10px] font-mono font-bold text-[#FFD028]">
                   BOSS EVENT · {formatBossCountdown(activeBoss.expiresAt, nowMs)}
                 </div>
                 <div className="font-display text-sm font-bold text-white truncate">{activeBoss.bossName}</div>
-                <div className="text-[11px] text-purple-200/80 truncate">
+                <div className="text-[11px] text-sky-100/80 truncate">
                   {activeBoss.currentHealth}/{activeBoss.maxHealth} HP
                 </div>
               </div>
@@ -596,103 +606,58 @@ export function DashboardView({
           )}
         </div>
 
-        {/* === BOTTOM BAR: CHAOS PASS (LEFT) + PET/WHEEL DOCK (CENTER) + GAME MODES & PLAY (RIGHT) === */}
+        {/* === BOTTOM BAR: CHAOS PASS (LEFT) + EVENTS/TOURNEYS/RANKED/PLAY (RIGHT) === */}
         <div className="flex flex-col lg:flex-row items-stretch lg:items-end justify-between gap-3">
-          {/* F. BOTTOM LEFT — CHAOS PASS */}
+          {/* BOTTOM LEFT — STUMBLE-STYLE CHAOS PASS BANNER */}
           <button
             type="button"
             onClick={() => setShowPassModal(true)}
-            className="pointer-events-auto game-panel rounded-2xl p-2.5 sm:p-3 lg:w-[270px] text-left hover:border-[#FFC928] transition-colors relative overflow-hidden"
+            className="pointer-events-auto game-pass-card rounded-2xl p-2.5 sm:p-3 lg:w-[270px] text-left hover:brightness-105 transition-all relative overflow-visible"
           >
-            <div className="flex items-center justify-between gap-2 mb-1.5">
-              <span className="font-display text-sm sm:text-base font-bold text-[#FFC928] game-text-outline tracking-wide">
+            {/* Overlapping Yellow Ticket PASS Badge */}
+            <div className="absolute -top-3 right-8 -rotate-6 rounded-md bg-gradient-to-b from-[#FFF15C] to-[#FFAE00] border-2 border-[#081A36] px-2.5 py-0.5 shadow-md flex items-center gap-1">
+              <Star className="h-3 w-3 text-[#B53400] fill-current" />
+              <span className="font-display text-[11px] font-extrabold text-[#081A36] tracking-wide">PASS</span>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 mb-1.5 pr-12">
+              <span className="font-display text-sm sm:text-base font-extrabold text-white game-text-outline tracking-wide">
                 CHAOS PASS
-              </span>
-              <span className="rounded-lg bg-gradient-to-b from-[#FFE259] to-[#FF9914] border-2 border-[#14032c] px-2 py-0.5 text-[10px] font-display font-bold text-[#14032c]">
-                PASS · Lv.{lvl.level}
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="h-7 w-7 rounded-lg bg-[#FFC928] border-2 border-[#14032c] flex items-center justify-center shrink-0">
-                <Star className="h-4 w-4 text-[#14032c] fill-current" />
+            <div className="flex items-center gap-1.5">
+              {/* Gold Star */}
+              <div className="h-7 w-7 rounded-full bg-[#FFD028] border-2 border-[#081A36] flex items-center justify-center shrink-0 shadow">
+                <Star className="h-4 w-4 text-[#081A36] fill-current" />
               </div>
-              <div className="flex-1 min-w-0">
-                <div className="h-3 w-full rounded-full bg-[#120329] border border-purple-500/35 overflow-hidden">
-                  <div
-                    className="h-full rounded-full xp-bar-fill transition-all duration-300"
-                    style={{ width: `${Math.max(10, lvl.percent)}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-between text-[10px] font-bold mt-1">
-                  <span className="font-mono text-white tabular-nums">
-                    {lvl.currentLevelXp} / {lvl.nextLevelSpan} XP
-                  </span>
-                  <span className="text-[#42B9FF] truncate ml-2">Next: {getLevelTitle(lvl.level + 1)}</span>
-                </div>
+
+              {/* XP Bar with Centered Counter */}
+              <div className="relative flex-1 h-5 rounded-full bg-[#1C0B05] border-2 border-[#081A36] overflow-hidden flex items-center justify-center">
+                <div
+                  className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#FFCE2B] to-[#FF8A00] transition-all duration-300"
+                  style={{ width: `${Math.max(10, lvl.percent)}%` }}
+                />
+                <span className="relative z-10 font-mono text-[10px] font-bold text-white game-text-outline tabular-nums">
+                  {lvl.currentLevelXp}/{lvl.nextLevelSpan}
+                </span>
+              </div>
+
+              {/* Level Shield Badge */}
+              <div className="h-7 w-7 rounded-lg bg-[#081A36] border-2 border-[#FFD028] flex items-center justify-center font-display text-xs font-bold text-white shrink-0 tabular-nums shadow">
+                {lvl.level}
               </div>
             </div>
           </button>
 
-          {/* CENTER PET & QUICK WHEEL/CHAOS CONTROLS (Tucked cleanly under hero) */}
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2">
-            <div className="game-panel rounded-2xl px-3 py-1.5 flex items-center gap-2.5">
-              <div className="min-w-0">
-                <div className="font-display text-xs font-bold text-white truncate max-w-[110px]">
-                  {profile.petName || petInfo.label}
-                </div>
-                <div className="text-[10px] font-semibold text-emerald-300 tabular-nums">
-                  Mood {profile.petHappiness}%
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => handlePetAction('pet')}
-                className="game-btn-3d game-btn-purple rounded-xl px-2.5 py-1.5 text-[11px] font-display font-bold text-white inline-flex items-center gap-1"
-              >
-                <Heart className="h-3.5 w-3.5 text-pink-300 fill-current" />
-                Pet
-              </button>
-              <button
-                type="button"
-                onClick={() => handlePetAction('treat')}
-                className="game-btn-3d game-btn-orange rounded-xl px-2.5 py-1.5 text-[11px] font-display font-bold text-white inline-flex items-center gap-1"
-              >
-                <Coins className="h-3.5 w-3.5 text-[#FFC928]" />
-                15
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setWheelResult(null);
-                setShowWheel(true);
-              }}
-              className="game-btn-3d game-btn-orange rounded-2xl px-3 py-2 text-xs font-display font-bold text-white inline-flex items-center gap-1.5"
-            >
-              <Sparkles className="h-4 w-4 text-[#FFC928]" />
-              <span className="game-text-outline">Wheel</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleRandomChaos}
-              className="game-btn-3d game-btn-purple rounded-2xl px-3 py-2 text-xs font-display font-bold text-white inline-flex items-center gap-1.5"
-            >
-              <Dices className="h-4 w-4 text-[#42B9FF]" />
-              <span className="game-text-outline">Random</span>
-            </button>
-          </div>
-
-          {/* E. BOTTOM GAME NAVIGATION: EVENTS, TOURNAMENTS, RANKED, PLAY */}
+          {/* BOTTOM RIGHT — EVENTS, TOURNEYS, RANKED, PLAY */}
           <div className="pointer-events-auto grid grid-cols-4 sm:flex items-end gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={() => onNavigate('battle')}
-              className="game-btn-3d game-btn-blue rounded-2xl px-2.5 sm:px-3.5 py-2 flex flex-col items-center justify-center min-w-[68px]"
+              className="game-btn-3d game-btn-sky rounded-2xl px-2.5 sm:px-3.5 py-2 flex flex-col items-center justify-center min-w-[68px]"
             >
-              <Calendar className="h-6 w-6 text-white drop-shadow" />
+              <Calendar className="h-6 w-6 text-white drop-shadow-[0_2px_0_#081A36]" />
               <span className="font-display text-[11px] sm:text-xs font-bold text-white game-text-outline mt-0.5">
                 Events
               </span>
@@ -701,9 +666,9 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => setShowModesModal(true)}
-              className="game-btn-3d game-btn-purple rounded-2xl px-2.5 sm:px-3.5 py-2 flex flex-col items-center justify-center min-w-[68px]"
+              className="game-btn-3d game-btn-sky rounded-2xl px-2.5 sm:px-3.5 py-2 flex flex-col items-center justify-center min-w-[68px]"
             >
-              <Medal className="h-6 w-6 text-[#FFC928] drop-shadow" />
+              <Medal className="h-6 w-6 text-[#FFD028] drop-shadow-[0_2px_0_#081A36]" />
               <span className="font-display text-[11px] sm:text-xs font-bold text-white game-text-outline mt-0.5 truncate max-w-full">
                 Tourneys
               </span>
@@ -712,23 +677,23 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('leaderboard')}
-              className="game-btn-3d game-btn-dark rounded-2xl px-2.5 sm:px-3.5 py-2 flex flex-col items-center justify-center min-w-[68px]"
+              className="game-btn-3d game-btn-sky rounded-2xl px-2.5 sm:px-3.5 py-2 flex flex-col items-center justify-center min-w-[68px]"
             >
-              <Trophy className="h-6 w-6 text-[#FFC928] drop-shadow" />
+              <Trophy className="h-6 w-6 text-[#FFD028] drop-shadow-[0_2px_0_#081A36]" />
               <span className="font-display text-[11px] sm:text-xs font-bold text-white game-text-outline mt-0.5">
                 Ranked
               </span>
             </button>
 
-            <a
-              href="https://igorbezsmertnyi.github.io/tic-tac-toe/"
-              className="game-btn-3d game-btn-yellow rounded-2xl px-4 sm:px-8 py-3 sm:py-3.5 flex items-center justify-center gap-2 min-w-[90px] sm:min-w-[155px]"
+            <button
+              type="button"
+              onClick={onPlay}
+              className="game-btn-3d game-btn-yellow rounded-2xl px-5 sm:px-10 py-3.5 sm:py-4 flex items-center justify-center gap-2 min-w-[96px] sm:min-w-[168px]"
             >
-              <Play className="h-5 w-5 sm:h-6 sm:w-6 text-white fill-white drop-shadow hidden sm:inline" />
-              <span className="font-display text-lg sm:text-2xl font-bold text-white game-text-outline tracking-wide">
+              <span className="font-display text-xl sm:text-3xl font-extrabold text-white game-text-outline tracking-wide leading-none">
                 Play
               </span>
-            </a>
+            </button>
           </div>
         </div>
       </div>
@@ -783,20 +748,36 @@ export function DashboardView({
                           <span className="text-[#FFC928] font-bold">+{quest.xpReward} XP</span>
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        disabled={isDone || isBusy}
-                        onClick={() => handleCompleteQuest(quest)}
-                        className={`game-btn-3d rounded-xl px-3 py-2 text-xs font-display font-bold text-white shrink-0 ${
-                          isDone
-                            ? 'bg-emerald-500 border-emerald-700 cursor-default'
-                            : isPending
-                            ? 'game-btn-purple'
-                            : 'game-btn-orange'
-                        }`}
-                      >
-                        {isDone ? 'Done' : isPending ? 'Review' : 'Complete'}
-                      </button>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {!isDone && !isPending && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowMissions(false);
+                              onStartQuestRun(quest.id);
+                            }}
+                            title="Launch Quest Speedrun Timer"
+                            className="game-btn-3d game-btn-blue rounded-xl px-2.5 py-2 text-xs font-display font-bold text-white inline-flex items-center gap-1"
+                          >
+                            <Timer className="h-3.5 w-3.5" />
+                            Run
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          disabled={isDone || isBusy}
+                          onClick={() => handleCompleteQuest(quest)}
+                          className={`game-btn-3d rounded-xl px-3 py-2 text-xs font-display font-bold text-white shrink-0 ${
+                            isDone
+                              ? 'bg-emerald-500 border-emerald-700 cursor-default'
+                              : isPending
+                              ? 'game-btn-purple'
+                              : 'game-btn-orange'
+                          }`}
+                        >
+                          {isDone ? 'Done' : isPending ? 'Review' : 'Complete'}
+                        </button>
+                      </div>
                     </div>
                   );
                 })
@@ -969,20 +950,32 @@ export function DashboardView({
                 +{randomQuest.xpReward} XP · +{randomQuest.coinReward} Coins
               </div>
             </div>
-            <div className="flex gap-3">
+            <div className="flex gap-2.5">
               <button
                 type="button"
                 onClick={() => setRandomQuest(null)}
-                className="game-btn-3d game-btn-dark flex-1 rounded-xl py-2.5 text-sm font-display font-bold"
+                className="game-btn-3d game-btn-dark rounded-xl px-4 py-2.5 text-sm font-display font-bold"
               >
                 Later
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const id = randomQuest.id;
+                  setRandomQuest(null);
+                  onStartQuestRun(id);
+                }}
+                className="game-btn-3d game-btn-blue flex-1 rounded-xl py-2.5 text-sm font-display font-bold text-white inline-flex items-center justify-center gap-1.5"
+              >
+                <Timer className="h-4 w-4" />
+                Speedrun
               </button>
               <button
                 type="button"
                 onClick={() => handleCompleteQuest(randomQuest)}
                 className="game-btn-3d game-btn-orange flex-1 rounded-xl py-2.5 text-sm font-display font-bold text-white"
               >
-                Complete Now
+                Complete
               </button>
             </div>
           </div>

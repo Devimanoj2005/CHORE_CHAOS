@@ -92,30 +92,41 @@ h1, h2, h3, .font-display {
 /* === 3D Cartoon Game Lobby Design System === */
 .game-text-outline {
   text-shadow:
-    0 2px 0 #150430,
-    -1px -1px 0 #150430,
-    1px -1px 0 #150430,
-    -1px 1px 0 #150430,
-    1px 1px 0 #150430;
+    0 2px 0 #081A36,
+    -1.5px -1.5px 0 #081A36,
+    1.5px -1.5px 0 #081A36,
+    -1.5px 1.5px 0 #081A36,
+    1.5px 1.5px 0 #081A36;
 }
 
 .game-hud-bar {
-  background: linear-gradient(180deg, rgba(22, 6, 48, 0.96) 0%, rgba(36, 11, 75, 0.92) 100%);
-  border-bottom: 3px solid #130329;
-  box-shadow: 0 6px 20px rgba(8, 2, 20, 0.55);
+  background: linear-gradient(180deg, #0b7ae3 0%, #065ec2 58%, #04499b 100%);
+  border-bottom: 3px solid #04204a;
+  box-shadow:
+    0 5px 16px rgba(4, 18, 46, 0.55),
+    inset 0 2px 0 rgba(125, 211, 252, 0.45);
 }
 
 .game-panel {
-  background: linear-gradient(180deg, rgba(46, 16, 98, 0.96) 0%, rgba(28, 8, 62, 0.98) 100%);
-  border: 3px solid #14032c;
+  background: linear-gradient(180deg, rgba(20, 42, 92, 0.96) 0%, rgba(11, 24, 58, 0.98) 100%);
+  border: 3px solid #081a36;
   box-shadow:
-    0 6px 0 #14032c,
-    0 14px 28px rgba(7, 2, 18, 0.65),
-    inset 0 2px 0 rgba(255, 255, 255, 0.18);
+    0 6px 0 #081a36,
+    0 14px 28px rgba(4, 12, 32, 0.65),
+    inset 0 2px 0 rgba(255, 255, 255, 0.22);
+}
+
+.game-pass-card {
+  background: linear-gradient(145deg, #ffab2e 0%, #ec6d0e 52%, #b53400 100%);
+  border: 3px solid #081a36;
+  box-shadow:
+    0 5px 0 #081a36,
+    0 12px 24px rgba(0, 0, 0, 0.45),
+    inset 0 2px 0 rgba(255, 232, 163, 0.6);
 }
 
 .game-btn-3d {
-  border: 3px solid #14032c;
+  border: 3px solid #081a36;
   position: relative;
   transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), filter 120ms ease, box-shadow 120ms ease;
 }
@@ -130,17 +141,31 @@ h1, h2, h3, .font-display {
 }
 
 .game-btn-yellow {
-  background: linear-gradient(180deg, #ffe259 0%, #ffc928 48%, #ff9914 100%);
+  background: linear-gradient(180deg, #fff15c 0%, #ffd028 45%, #ff9f0a 100%);
   box-shadow:
-    0 6px 0 #b85c00,
-    0 10px 20px rgba(0, 0, 0, 0.45),
-    inset 0 3px 0 rgba(255, 255, 255, 0.65);
+    0 5px 0 #a85b00,
+    0 10px 20px rgba(0, 0, 0, 0.4),
+    inset 0 3px 0 rgba(255, 255, 255, 0.78);
 }
 
 .game-btn-yellow:active:not(:disabled) {
   box-shadow:
-    0 2px 0 #b85c00,
-    0 4px 10px rgba(0, 0, 0, 0.4),
+    0 2px 0 #a85b00,
+    0 4px 10px rgba(0, 0, 0, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.6);
+}
+
+.game-btn-sky {
+  background: linear-gradient(180deg, #52ceff 0%, #1ea6ff 48%, #0774d4 100%);
+  box-shadow:
+    0 5px 0 #043d7d,
+    0 10px 18px rgba(0, 0, 0, 0.38),
+    inset 0 3px 0 rgba(255, 255, 255, 0.65);
+}
+
+.game-btn-sky:active:not(:disabled) {
+  box-shadow:
+    0 2px 0 #043d7d,
     inset 0 2px 0 rgba(255, 255, 255, 0.55);
 }
 
@@ -159,17 +184,17 @@ h1, h2, h3, .font-display {
 }
 
 .game-btn-blue {
-  background: linear-gradient(180deg, #62ccff 0%, #42b9ff 55%, #1d7fe8 100%);
+  background: linear-gradient(180deg, #52ceff 0%, #1ea6ff 48%, #0774d4 100%);
   box-shadow:
-    0 5px 0 #0f4694,
+    0 5px 0 #043d7d,
     0 10px 18px rgba(0, 0, 0, 0.4),
-    inset 0 2px 0 rgba(255, 255, 255, 0.55);
+    inset 0 3px 0 rgba(255, 255, 255, 0.65);
 }
 
 .game-btn-blue:active:not(:disabled) {
   box-shadow:
-    0 2px 0 #0f4694,
-    inset 0 2px 0 rgba(255, 255, 255, 0.5);
+    0 2px 0 #043d7d,
+    inset 0 2px 0 rgba(255, 255, 255, 0.55);
 }
 
 .game-btn-purple {
@@ -187,19 +212,45 @@ h1, h2, h3, .font-display {
 }
 
 .game-btn-dark {
-  background: linear-gradient(180deg, #3a1775 0%, #240b4b 100%);
+  background: linear-gradient(180deg, #1b3670 0%, #0b1c40 100%);
   box-shadow:
-    0 4px 0 #120329,
-    inset 0 2px 0 rgba(255, 255, 255, 0.16);
+    0 4px 0 #050d21,
+    inset 0 2px 0 rgba(255, 255, 255, 0.18);
 }
 
 .game-btn-dark:active:not(:disabled) {
-  box-shadow: 0 1px 0 #120329;
+  box-shadow: 0 1px 0 #050d21;
+}
+
+.game-btn-green {
+  background: linear-gradient(180deg, #4ade80 0%, #22c55e 55%, #15803d 100%);
+  box-shadow:
+    0 5px 0 #0d4f26,
+    0 10px 18px rgba(0, 0, 0, 0.4),
+    inset 0 2px 0 rgba(255, 255, 255, 0.5);
+}
+
+.game-btn-green:active:not(:disabled) {
+  box-shadow:
+    0 2px 0 #0d4f26,
+    inset 0 2px 0 rgba(255, 255, 255, 0.45);
 }
 
 @keyframes floatSlow {
   0%, 100% { transform: translateY(0px); }
   50% { transform: translateY(-6px); }
+}
+
+@keyframes arenaShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 3px); }
+  40% { transform: translate(6px, -4px); }
+  60% { transform: translate(-4px, -2px); }
+  80% { transform: translate(4px, 3px); }
+}
+
+.animate-arena-shake {
+  animation: arenaShake 0.28s ease-out;
 }
 
 .animate-float-slow {

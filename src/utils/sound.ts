@@ -68,3 +68,48 @@ export function playLevelUp() {
 export function playWheelTick() {
   playTone(640, 0.04, 'triangle', 0, 0.04);
 }
+
+export function playSlashHit(combo = 1) {
+  const pitch = Math.min(920, 320 + combo * 35);
+  playTone(pitch, 0.08, 'triangle', 0, 0.07);
+  playTone(pitch * 1.45, 0.09, 'sine', 0.02, 0.05);
+}
+
+export function playCritHit() {
+  playTone(220, 0.12, 'sawtooth', 0, 0.09);
+  playTone(587.33, 0.14, 'triangle', 0.03, 0.09);
+  playTone(880, 0.18, 'sine', 0.07, 0.08);
+}
+
+export function playHazardHit() {
+  playTone(155, 0.18, 'sawtooth', 0, 0.09);
+  playTone(110, 0.22, 'square', 0.07, 0.08);
+}
+
+export function playUltReady() {
+  playTone(523.25, 0.1, 'sine', 0, 0.07);
+  playTone(783.99, 0.12, 'sine', 0.07, 0.08);
+  playTone(1046.5, 0.18, 'triangle', 0.14, 0.09);
+}
+
+export function playUltBlast() {
+  playTone(140, 0.22, 'sawtooth', 0, 0.1);
+  playTone(280, 0.2, 'square', 0.04, 0.08);
+  playTone(660, 0.24, 'triangle', 0.09, 0.09);
+  playTone(990, 0.28, 'sine', 0.15, 0.08);
+}
+
+export function playStartHorn() {
+  playTone(440, 0.1, 'triangle', 0, 0.08);
+  playTone(554.37, 0.1, 'triangle', 0.1, 0.08);
+  playTone(659.25, 0.2, 'triangle', 0.2, 0.09);
+}
+
+export function playCountdownTick(final = false) {
+  playTone(final ? 880 : 480, final ? 0.18 : 0.07, 'sine', 0, 0.07);
+}
+
+export function playLootOpen() {
+  const notes = [587.33, 739.99, 880, 1174.66];
+  notes.forEach((n, idx) => playTone(n, 0.2, 'triangle', idx * 0.08, 0.09));
+}

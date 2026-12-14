@@ -8,7 +8,6 @@ import {
   Gift,
   UserCircle,
   Bell,
-  Coins,
   Plus,
   KeyRound,
   LogOut,
@@ -24,6 +23,9 @@ import {
   Copy,
   X,
   Sparkles,
+  Gamepad2,
+  Newspaper,
+  BarChart3,
 } from 'lucide-react';
 import type { AppPage, JoinedRoomIndex, NotificationItem, PlayerProfile, Room } from '../types/game';
 import { createRoom, joinRoomByCode, markNotificationRead, switchActiveRoom } from '../services/gameService';
@@ -85,6 +87,7 @@ export function AppShell({
 
   const navItems: Array<{ id: AppPage; label: string; icon: typeof Home; badge?: number }> = [
     { id: 'home', label: 'Lobby', icon: Home },
+    { id: 'play', label: 'Play', icon: Gamepad2 },
     { id: 'quests', label: 'Workshop', icon: CheckSquare, badge: pendingApprovalsCount || undefined },
     { id: 'battle', label: 'Events', icon: Swords },
     { id: 'lobby', label: 'Friends', icon: Users },
@@ -93,7 +96,7 @@ export function AppShell({
     { id: 'profile', label: 'Customize', icon: UserCircle },
   ];
 
-  const mobileNavItems = [navItems[0], navItems[1], navItems[2], navItems[3], navItems[5]];
+  const mobileNavItems = [navItems[0], navItems[1], navItems[2], navItems[3], navItems[6]];
 
   const handleCreateRoom = async () => {
     if (!newRoomName.trim()) return;
@@ -136,16 +139,16 @@ export function AppShell({
   };
 
   return (
-    <div className={`min-h-screen text-white flex flex-col ${isHomeLobby ? 'bg-[#1b0638]' : 'chaos-bg'}`}>
-      {/* === TOP GAMING HUD BAR === */}
-      <header className="sticky top-0 z-30 game-hud-bar px-2.5 sm:px-5 py-2 flex items-center justify-between gap-2 sm:gap-4">
-        {/* Left Section: Player Avatar, Username, Level, XP Progress Bar + Room Pill */}
+    <div className={`min-h-screen text-white flex flex-col ${isHomeLobby ? 'bg-[#1b8cff]' : 'chaos-bg'}`}>
+      {/* === TOP GAMING HUD BAR (STUMBLE-STYLE COBALT BAR) === */}
+      <header className="sticky top-0 z-30 game-hud-bar px-2.5 sm:px-5 py-1.5 flex items-center justify-between gap-2 sm:gap-4">
+        {/* Left Section: Avatar + Hex Level & XP Bar + News/Streak + Podium/Achievements */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           {!isHomeLobby && (
             <button
               type="button"
               onClick={() => onNavigate('home')}
-              className="game-btn-3d game-btn-blue rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-display font-bold text-white inline-flex items-center gap-1.5 shrink-0"
+              className="game-btn-3d game-btn-sky rounded-xl px-2.5 sm:px-3 py-1.5 text-xs font-display font-bold text-white inline-flex items-center gap-1.5 shrink-0"
               aria-label="Back to 3D Lobby"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -153,114 +156,153 @@ export function AppShell({
             </button>
           )}
 
+          {/* Avatar + Level + Username + XP Bar */}
           <button
             type="button"
             onClick={() => onNavigate('profile')}
-            className="flex items-center gap-2 sm:gap-2.5 rounded-2xl bg-[#14042c] border-2 border-[#4C1D95] px-2 py-1 pr-3 hover:border-[#FFC928] transition-colors text-left min-w-0"
+            className="flex items-center gap-1.5 text-left min-w-0 group"
             aria-label="Open player profile & customize"
           >
-            <AvatarBadge
-              avatarId={profile.avatar}
-              size="sm"
-              frameId={profile.profileFrame}
-              hatId={profile.characterHat}
-            />
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="inline-flex items-center justify-center h-5 min-w-[24px] px-1.5 rounded-md bg-gradient-to-b from-[#62CCFF] to-[#1D7FE8] border border-[#0F4694] text-[11px] font-display font-bold text-white tabular-nums shrink-0">
-                  {lvl.level}
-                </span>
-                <span className="font-display text-xs sm:text-sm font-bold text-white truncate max-w-[90px] sm:max-w-[130px]">
-                  {profile.username}
-                </span>
+            <div className="rounded-xl bg-[#40C4FF] border-2 border-[#081A36] p-0.5 shadow-md shrink-0 group-hover:border-[#FFD028] transition-colors">
+              <AvatarBadge
+                avatarId={profile.avatar}
+                size="sm"
+                frameId={profile.profileFrame}
+                hatId={profile.characterHat}
+              />
+            </div>
+
+            <div className="relative flex items-center min-w-0">
+              {/* Overlapping Hexagon/Shield Level Badge */}
+              <div className="relative z-10 -mr-2.5 h-8 w-8 rounded-lg bg-gradient-to-b from-[#66D4FF] to-[#087AE3] border-2 border-[#081A36] shadow flex items-center justify-center font-display text-sm font-bold text-white game-text-outline tabular-nums shrink-0">
+                {lvl.level}
               </div>
-              <div className="mt-1 flex items-center gap-1.5">
-                <div className="h-2.5 w-20 sm:w-28 rounded-full bg-[#0D021E] border border-purple-500/40 overflow-hidden">
-                  <div
-                    className="h-full rounded-full xp-bar-fill transition-all duration-300"
-                    style={{ width: `${Math.max(8, lvl.percent)}%` }}
-                  />
+
+              <div className="rounded-r-xl rounded-l-md bg-[#08234A]/95 border-2 border-[#041530] pl-4 pr-2.5 py-1 min-w-[110px] sm:min-w-[148px]">
+                <div className="font-display text-xs sm:text-sm font-bold text-white leading-none truncate max-w-[110px] sm:max-w-[140px]">
+                  {profile.username}
                 </div>
-                <span className="hidden md:inline font-mono text-[10px] font-bold text-[#FFC928] tabular-nums">
-                  {lvl.currentLevelXp}/{lvl.nextLevelSpan}
-                </span>
+                <div className="relative mt-1 h-3.5 w-full rounded-full bg-[#031229] border border-[#19498A] overflow-hidden flex items-center justify-center">
+                  <div
+                    className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#26D0FF] to-[#0094FF] transition-all duration-300"
+                    style={{ width: `${Math.max(10, lvl.percent)}%` }}
+                  />
+                  <span className="relative z-10 font-mono text-[9px] font-bold text-white game-text-outline tabular-nums">
+                    {lvl.currentLevelXp}/{lvl.nextLevelSpan}
+                  </span>
+                </div>
               </div>
             </div>
           </button>
 
-          {/* Active Room Selector Pill */}
-          <button
-            type="button"
-            onClick={() => setShowRoomModal(true)}
-            className="hidden md:inline-flex items-center gap-1.5 rounded-xl bg-[#2D105D] hover:bg-[#3B167A] border-2 border-[#5D29B5] px-2.5 py-1.5 text-xs font-bold text-purple-100 transition-colors max-w-[175px]"
-          >
-            <Users className="h-3.5 w-3.5 text-[#42B9FF] shrink-0" />
-            <span className="truncate">{room?.roomName || 'Select Room'}</span>
-            <ChevronDown className="h-3.5 w-3.5 text-purple-300 shrink-0" />
-          </button>
-        </div>
-
-        {/* Center Section: Daily Rewards, Achievements, Notifications */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {/* Daily Rewards & Streak */}
+          {/* News / Daily Streak Icon */}
           <button
             type="button"
             onClick={() => setShowDailyRewards(true)}
             aria-label="Daily rewards and streak"
-            className="game-btn-3d game-btn-purple relative h-10 px-2.5 sm:px-3 rounded-xl flex items-center gap-1.5 text-white"
+            title={`Daily Streak: ${profile.streak}d`}
+            className="relative h-10 w-10 rounded-xl hover:bg-white/10 flex items-center justify-center text-white transition-colors shrink-0"
           >
-            <Flame className="h-4 w-4 text-[#FFC928]" />
-            <span className="font-display text-xs font-bold tabular-nums">{profile.streak}d</span>
-            {hasActiveBoss && (
-              <span className="hidden sm:inline rounded bg-[#FF3D8B] px-1.5 py-0.5 text-[9px] font-display font-bold tracking-wide">
-                LIVE
+            <Newspaper className="h-6 w-6 text-[#DCEFFF] drop-shadow-[0_2px_0_#081A36]" />
+            {profile.streak > 0 && (
+              <span className="absolute -bottom-0.5 -right-0.5 rounded bg-[#FF9F0A] border border-[#081A36] px-1 text-[9px] font-display font-bold text-white tabular-nums">
+                {profile.streak}d
               </span>
             )}
           </button>
 
-          {/* Achievements */}
+          {/* Podium / Achievements Icon with NEW badge */}
           <button
             type="button"
             onClick={() => setShowAchievements(true)}
             aria-label="View achievements"
-            className="game-btn-3d game-btn-dark relative h-10 px-2.5 sm:px-3 rounded-xl flex items-center gap-1.5 text-white"
+            title={`Achievements (${unlockedAchCount}/${ACHIEVEMENT_CATALOG.length})`}
+            className="relative h-10 w-11 rounded-xl hover:bg-white/10 flex items-center justify-center text-white transition-colors shrink-0"
           >
-            <Award className="h-4 w-4 text-[#FFC928]" />
-            <span className="hidden sm:inline font-mono text-xs font-bold tabular-nums">
-              {unlockedAchCount}/{ACHIEVEMENT_CATALOG.length}
+            <BarChart3 className="h-6 w-6 text-[#62D5FF] drop-shadow-[0_2px_0_#081A36]" />
+            <span className="absolute -bottom-0.5 right-0 rounded bg-[#FF3D6E] border border-[#081A36] px-1 py-0 text-[8px] font-display font-bold text-white leading-tight">
+              NEW
             </span>
           </button>
 
-          {/* Game Notifications */}
+          {/* Compact Room Pill on Desktop */}
+          <button
+            type="button"
+            onClick={() => setShowRoomModal(true)}
+            className="hidden lg:inline-flex items-center gap-1.5 rounded-xl bg-[#08234A]/90 hover:bg-[#0E3163] border-2 border-[#041530] px-2.5 py-1 text-xs font-bold text-sky-100 transition-colors max-w-[165px]"
+          >
+            <Users className="h-3.5 w-3.5 text-[#52CEFF] shrink-0" />
+            <span className="truncate">{room?.roomName || 'Select Room'}</span>
+            <ChevronDown className="h-3.5 w-3.5 text-sky-300 shrink-0" />
+          </button>
+        </div>
+
+        {/* Right Section: Coins Pill (+), Gems/Quests Pill (+), Notifications, Settings */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Gold Coins Pill with overlapping Green + */}
+          <button
+            type="button"
+            onClick={() => onNavigate('rewards')}
+            className="relative flex items-center gap-1.5 rounded-full bg-[#08234A] border-2 border-[#041530] pl-1 pr-4 py-0.5 hover:border-[#FFD028] transition-colors"
+            title="Coins — Open Shop"
+          >
+            <span className="h-6 w-6 rounded-full bg-gradient-to-b from-[#FF78E6] to-[#B624D6] border-2 border-[#081A36] flex items-center justify-center font-display text-[11px] font-bold text-white shadow">
+              S
+            </span>
+            <span className="font-display text-xs sm:text-sm font-bold text-white tabular-nums pr-1">
+              {profile.coins}
+            </span>
+            <span className="absolute -top-1 -right-1 h-4 w-4 rounded bg-[#22C55E] border border-[#081A36] flex items-center justify-center text-white shadow">
+              <Plus className="h-3 w-3 stroke-[3]" />
+            </span>
+          </button>
+
+          {/* Emerald Gems / Quests Pill with overlapping Green + */}
+          <button
+            type="button"
+            onClick={() => onNavigate('quests')}
+            className="relative hidden sm:flex items-center gap-1.5 rounded-full bg-[#08234A] border-2 border-[#041530] pl-1.5 pr-4 py-0.5 hover:border-[#34D399] transition-colors"
+            title="Quests Completed — Open Workshop"
+          >
+            <Gem className="h-5 w-5 text-[#22E58A] drop-shadow-[0_1px_0_#081A36] shrink-0" />
+            <span className="font-display text-xs sm:text-sm font-bold text-white tabular-nums pr-1">
+              {profile.questsCompleted}
+            </span>
+            <span className="absolute -top-1 -right-1 h-4 w-4 rounded bg-[#22C55E] border border-[#081A36] flex items-center justify-center text-white shadow">
+              <Plus className="h-3 w-3 stroke-[3]" />
+            </span>
+          </button>
+
+          {/* Notifications Bell */}
           <div className="relative">
             <button
               type="button"
               onClick={() => setShowNotifications((v) => !v)}
               aria-label="Game notifications"
-              className="game-btn-3d game-btn-dark relative h-10 w-10 rounded-xl flex items-center justify-center text-white"
+              className="relative h-9 w-9 rounded-xl hover:bg-white/10 flex items-center justify-center text-white transition-colors"
             >
-              <Bell className="h-4 w-4 text-[#42B9FF]" />
+              <Bell className="h-5 w-5 text-white drop-shadow-[0_2px_0_#081A36]" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 h-5 min-w-[20px] px-1 rounded-full bg-[#FF3D8B] border-2 border-[#14032c] text-[10px] font-display font-bold flex items-center justify-center tabular-nums">
+                <span className="absolute -top-0.5 -right-0.5 h-4 min-w-[16px] px-1 rounded-full bg-[#FF3D6E] border border-[#081A36] text-[9px] font-display font-bold flex items-center justify-center tabular-nums">
                   {unreadCount}
                 </span>
               )}
             </button>
 
             {showNotifications && (
-              <div className="game-panel fixed sm:absolute left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 top-16 sm:top-auto sm:mt-2 sm:w-80 rounded-2xl p-4 z-50">
+              <div className="game-panel fixed sm:absolute left-3 right-3 sm:left-auto sm:right-0 top-16 sm:top-auto sm:mt-2 sm:w-80 rounded-2xl p-4 z-50">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="font-display font-bold text-sm text-[#FFC928]">Game Notifications</span>
+                  <span className="font-display font-bold text-sm text-[#FFD028]">Game Notifications</span>
                   <button
                     type="button"
                     onClick={() => setShowNotifications(false)}
-                    className="text-xs font-bold text-purple-200 hover:text-white px-2 py-0.5 rounded-lg bg-white/10"
+                    className="text-xs font-bold text-sky-200 hover:text-white px-2 py-0.5 rounded-lg bg-white/10"
                   >
                     Close
                   </button>
                 </div>
                 {notifications.length === 0 ? (
-                  <p className="text-xs text-purple-200/75 py-4 text-center">No notifications yet.</p>
+                  <p className="text-xs text-sky-200/75 py-4 text-center">No notifications yet.</p>
                 ) : (
                   <div className="space-y-2 max-h-64 overflow-y-auto">
                     {notifications.map((n) => (
@@ -270,14 +312,14 @@ export function AppShell({
                         onClick={() => markNotificationRead(profile.uid, n.id)}
                         className={`w-full text-left rounded-xl p-2.5 border-2 transition-colors ${
                           n.isRead
-                            ? 'bg-[#160530]/80 border-purple-400/15 text-purple-200/70'
-                            : 'bg-[#8B35FF]/30 border-[#FFC928]/60 text-white'
+                            ? 'bg-[#081A36]/80 border-sky-400/15 text-sky-200/70'
+                            : 'bg-[#0A4E9B]/50 border-[#FFD028]/60 text-white'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-bold">{n.title}</span>
                           {!n.isRead && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#FF8A24] text-[9px] font-display font-bold text-white">
+                            <span className="px-1.5 py-0.5 rounded bg-[#FF9F0A] text-[9px] font-display font-bold text-white">
                               NEW
                             </span>
                           )}
@@ -290,48 +332,15 @@ export function AppShell({
               </div>
             )}
           </div>
-        </div>
 
-        {/* Right Section: Gold Coins, Quests/Gems Counter, Settings */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {/* Gold Coins Balance */}
-          <button
-            type="button"
-            onClick={() => onNavigate('rewards')}
-            className="flex items-center gap-1.5 rounded-xl bg-[#13042B] border-2 border-[#FFC928]/70 pl-2 pr-1 py-1 hover:border-[#FFC928] transition-colors"
-            title="Gold Coins — Open Shop"
-          >
-            <Coins className="h-4 w-4 text-[#FFC928] shrink-0" />
-            <span className="font-display text-xs sm:text-sm font-bold text-white tabular-nums">{profile.coins}</span>
-            <span className="h-5 w-5 rounded-md bg-emerald-500 border border-emerald-700 flex items-center justify-center text-white">
-              <Plus className="h-3 w-3 stroke-[3]" />
-            </span>
-          </button>
-
-          {/* Chaos Gems / Completed Quests Counter */}
-          <button
-            type="button"
-            onClick={() => onNavigate('quests')}
-            className="hidden sm:flex items-center gap-1.5 rounded-xl bg-[#13042B] border-2 border-[#42B9FF]/70 pl-2 pr-1 py-1 hover:border-[#42B9FF] transition-colors"
-            title="Quests Completed — Open Workshop"
-          >
-            <Gem className="h-4 w-4 text-[#42B9FF] shrink-0" />
-            <span className="font-display text-xs sm:text-sm font-bold text-white tabular-nums">
-              {profile.questsCompleted}
-            </span>
-            <span className="h-5 w-5 rounded-md bg-emerald-500 border border-emerald-700 flex items-center justify-center text-white">
-              <Plus className="h-3 w-3 stroke-[3]" />
-            </span>
-          </button>
-
-          {/* Settings Icon */}
+          {/* Settings Gear Icon (Clean white gear like reference) */}
           <button
             type="button"
             onClick={() => setShowSettings(true)}
             aria-label="Game settings"
-            className="game-btn-3d game-btn-dark h-10 w-10 rounded-xl flex items-center justify-center text-white"
+            className="h-9 w-9 rounded-xl hover:bg-white/10 flex items-center justify-center text-white transition-colors"
           >
-            <Settings className="h-4 w-4 text-purple-100" />
+            <Settings className="h-6 w-6 text-white drop-shadow-[0_2px_0_#081A36]" />
           </button>
         </div>
       </header>

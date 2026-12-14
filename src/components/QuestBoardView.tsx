@@ -11,6 +11,7 @@ import {
   UserCheck,
   Sparkles,
   ImagePlus,
+  Timer,
 } from 'lucide-react';
 import {
   DIFFICULTY_REWARDS,
@@ -46,6 +47,7 @@ interface QuestBoardViewProps {
   quests: Quest[];
   submissions: QuestSubmission[];
   activeBoss: BossBattle | null;
+  onStartQuestRun?: (questId: string) => void;
   onNotify: (msg: string, tone?: 'success' | 'error') => void;
 }
 
@@ -56,6 +58,7 @@ export function QuestBoardView({
   quests,
   submissions,
   activeBoss,
+  onStartQuestRun,
   onNotify,
 }: QuestBoardViewProps) {
   const [tab, setTab] = useState<'available' | 'mine' | 'approvals' | 'completed'>('available');
@@ -464,7 +467,7 @@ export function QuestBoardView({
               quest.status !== 'completed' && (quest.createdBy === profile.uid || room.ownerId === profile.uid);
 
             return (
-              <div key={quest.id} className="chaos-card rounded-3xl p-5 flex flex-col justify-between gap-4">
+              <div key={quest.id} className="game-panel rounded-3xl p-5 flex flex-col justify-between gap-4">
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-3">
                     <div>
@@ -546,17 +549,28 @@ export function QuestBoardView({
                       <button
                         type="button"
                         onClick={() => openProofModal(quest)}
-                        className="rounded-xl bg-white/10 hover:bg-white/15 px-3.5 py-2.5 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+                        className="game-btn-3d game-btn-dark rounded-xl px-3 py-2.5 text-xs font-display font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
                       >
                         <Camera className="h-3.5 w-3.5" />
-                        {hasSavedBeforeDraft(quest.id) ? 'Before / After (Draft)' : 'Before / After Proof'}
+                        {hasSavedBeforeDraft(quest.id) ? 'Draft Proof' : 'Photo Proof'}
                       </button>
+
+                      {onStartQuestRun && (
+                        <button
+                          type="button"
+                          onClick={() => onStartQuestRun(quest.id)}
+                          className="game-btn-3d game-btn-blue rounded-xl px-3 py-2.5 text-xs font-display font-bold text-white inline-flex items-center gap-1.5 whitespace-nowrap"
+                        >
+                          <Timer className="h-3.5 w-3.5" />
+                          Speedrun
+                        </button>
+                      )}
 
                       <button
                         type="button"
                         disabled={busyId === quest.id}
                         onClick={() => handleQuickComplete(quest)}
-                        className="btn-chaos-orange flex-1 rounded-xl py-2.5 px-3 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                        className="game-btn-3d game-btn-orange flex-1 rounded-xl py-2.5 px-3 text-xs font-display font-bold text-white inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
                       >
                         <ShieldCheck className="h-3.5 w-3.5" />
                         {isMultiPlayer ? 'Submit Completion' : 'Complete Quest'}

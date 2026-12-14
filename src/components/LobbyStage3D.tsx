@@ -46,11 +46,10 @@ function buildSkyTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d');
   if (ctx) {
     const grad = ctx.createLinearGradient(0, 0, 0, 512);
-    grad.addColorStop(0.0, '#1C8CFF');
-    grad.addColorStop(0.32, '#42B9FF');
-    grad.addColorStop(0.62, '#9E7BFF');
-    grad.addColorStop(0.84, '#5926A6');
-    grad.addColorStop(1.0, '#240B4B');
+    grad.addColorStop(0.0, '#1084FF');
+    grad.addColorStop(0.38, '#3FB6FF');
+    grad.addColorStop(0.72, '#8AD8FF');
+    grad.addColorStop(1.0, '#BCEAFF');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 32, 512);
   }
@@ -568,221 +567,160 @@ export function LobbyStage3D({
     const scene = new THREE.Scene();
     const skyTex = buildSkyTexture();
     scene.background = skyTex;
-    scene.fog = new THREE.FogExp2(0x5234a8, 0.015);
+    scene.fog = new THREE.FogExp2(0x89d6ff, 0.0085);
 
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
     const envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = 0.85;
+    scene.environmentIntensity = 0.95;
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 140);
-    camera.position.set(0, 2.75, 7.6);
-    camera.lookAt(0, 1.4, 0);
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 140);
+    camera.position.set(0, 2.25, 6.9);
+    camera.lookAt(0, 1.35, 0);
 
-    // 3-Point Stylized Studio + Fantasy World Lighting
-    const hemi = new THREE.HemisphereLight(0xa5e6ff, 0x3b1278, 0.95);
+    // Bright Daytime Cartoon Studio Lighting
+    const hemi = new THREE.HemisphereLight(0xe0f6ff, 0x4b5578, 1.15);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff5db, 1.65);
-    keyLight.position.set(6, 10, 8);
+    const keyLight = new THREE.DirectionalLight(0xfff9ea, 1.75);
+    keyLight.position.set(5, 10, 8);
     if (!isSoftwareGl) {
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.set(1024, 1024);
       keyLight.shadow.camera.near = 1;
       keyLight.shadow.camera.far = 28;
-      keyLight.shadow.camera.left = -5;
-      keyLight.shadow.camera.right = 5;
-      keyLight.shadow.camera.top = 5;
-      keyLight.shadow.camera.bottom = -5;
+      keyLight.shadow.camera.left = -6;
+      keyLight.shadow.camera.right = 6;
+      keyLight.shadow.camera.top = 6;
+      keyLight.shadow.camera.bottom = -6;
     }
     scene.add(keyLight);
 
-    const rimLight = new THREE.PointLight(0xff8a24, 3.2, 16);
-    rimLight.position.set(-3.5, 4.2, -3.5);
+    const rimLight = new THREE.PointLight(0x67d8ff, 2.4, 18);
+    rimLight.position.set(-4.0, 4.5, -3.5);
     scene.add(rimLight);
 
-    // === MAIN FLOATING ISLAND ===
+    // === ROOFTOP ARENA PLATFORM (MATCHING STUMBLE GUYS STAGE) ===
     const worldGroup = new THREE.Group();
     scene.add(worldGroup);
 
-    const turfMat = new THREE.MeshStandardMaterial({ color: 0x38d9a9, roughness: 0.55 });
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x4b2294, roughness: 0.72 });
-    const rimGoldMat = new THREE.MeshStandardMaterial({ color: 0xffc928, roughness: 0.25, metalness: 0.65 });
+    const roofFloorMat = new THREE.MeshStandardMaterial({ color: 0x67728e, roughness: 0.72, metalness: 0.08 });
+    const roofRimMat = new THREE.MeshStandardMaterial({ color: 0x46506b, roughness: 0.65 });
+    const roofTrimMat = new THREE.MeshStandardMaterial({ color: 0x7a86a6, roughness: 0.55 });
 
-    const islandGroup = new THREE.Group();
-    const turfTop = new THREE.Mesh(new THREE.CylinderGeometry(2.75, 2.85, 0.36, 32), turfMat);
-    turfTop.position.y = -0.18;
-    turfTop.receiveShadow = true;
-    islandGroup.add(turfTop);
+    const rooftop = new THREE.Mesh(new THREE.BoxGeometry(28, 0.8, 12), roofFloorMat);
+    rooftop.position.set(0, -0.4, -1.8);
+    rooftop.receiveShadow = true;
+    worldGroup.add(rooftop);
 
-    const stagePad = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.26, 0.1, 24), rimGoldMat);
-    stagePad.position.set(0, 0.03, 0);
-    stagePad.receiveShadow = true;
-    islandGroup.add(stagePad);
+    // Rooftop back parapet wall & subtle stage pad
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(28, 0.65, 0.6), roofRimMat);
+    backWall.position.set(0, 0.2, -6.2);
+    worldGroup.add(backWall);
 
-    const innerPad = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.02, 1.02, 0.11, 24),
-      new THREE.MeshStandardMaterial({ color: 0x8b35ff, roughness: 0.35 }),
+    const backCap = new THREE.Mesh(new THREE.BoxGeometry(28, 0.14, 0.72), roofTrimMat);
+    backCap.position.set(0, 0.56, -6.2);
+    worldGroup.add(backCap);
+
+    // Subtle circular hero shadow ring on rooftop
+    const heroRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.1, 1.15, 0.03, 32),
+      new THREE.MeshStandardMaterial({ color: 0x525c78, roughness: 0.75 }),
     );
-    innerPad.position.set(0, 0.035, 0);
-    innerPad.receiveShadow = true;
-    islandGroup.add(innerPad);
+    heroRing.position.set(0, 0.015, 0);
+    heroRing.receiveShadow = true;
+    worldGroup.add(heroRing);
 
-    const cliffCone = new THREE.Mesh(new THREE.ConeGeometry(2.72, 2.55, 10), stoneMat);
-    cliffCone.rotation.x = Math.PI;
-    cliffCone.position.y = -1.62;
-    islandGroup.add(cliffCone);
-    worldGroup.add(islandGroup);
-
-    // Side mini floating islands
-    const createMiniIsland = (x: number, y: number, z: number, scale: number) => {
-      const g = new THREE.Group();
-      g.position.set(x, y, z);
-      g.scale.setScalar(scale);
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.16, 0.24, 16), turfMat);
-      const base = new THREE.Mesh(new THREE.ConeGeometry(1.08, 1.35, 7), stoneMat);
-      base.rotation.x = Math.PI;
-      base.position.y = -0.78;
-      g.add(top, base);
-      return g;
-    };
-
-    const leftIsland = createMiniIsland(-4.4, -0.35, -2.1, 1.05);
-    const rightIsland = createMiniIsland(4.6, 0.15, -2.5, 0.95);
-    worldGroup.add(leftIsland, rightIsland);
-
-    // === CHORE-THEMED FLOATING PROPS ===
-    // Giant Laundry Basket on Left Mini-Island
-    const basketGroup = new THREE.Group();
-    basketGroup.position.set(0, 0.52, 0);
-    const basketMat = new THREE.MeshStandardMaterial({ color: 0xffa94d, roughness: 0.55 });
-    const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.46, 0.72, 14), basketMat);
-    basketGroup.add(basket);
-    const clothColors = [0xff4d94, 0x42b9ff, 0x8b35ff, 0xffc928];
-    clothColors.forEach((col, i) => {
-      const puff = new THREE.Mesh(
-        new THREE.SphereGeometry(0.24, 10, 10),
-        new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 }),
-      );
-      const ang = (i / clothColors.length) * Math.PI * 2;
-      puff.position.set(Math.cos(ang) * 0.22, 0.36, Math.sin(ang) * 0.22);
-      basketGroup.add(puff);
-    });
-    leftIsland.add(basketGroup);
-
-    // Cute Floating Mini Dust/Bubble Monster on Right Mini-Island
-    const monsterGroup = new THREE.Group();
-    monsterGroup.position.set(0, 0.6, 0);
-    const monsterBody = new THREE.Mesh(
-      new THREE.SphereGeometry(0.45, 16, 14),
-      new THREE.MeshStandardMaterial({ color: 0xff4d94, roughness: 0.38 }),
-    );
-    const mEyeGeo = new THREE.SphereGeometry(0.09, 10, 10);
-    const mWhite = new THREE.MeshStandardMaterial({ color: 0xffffff });
-    const mEyeL = new THREE.Mesh(mEyeGeo, mWhite);
-    mEyeL.position.set(-0.15, 0.1, 0.4);
-    const mEyeR = mEyeL.clone();
-    mEyeR.position.x = 0.15;
-    const mPupilGeo = new THREE.SphereGeometry(0.045, 8, 8);
-    const mDark = new THREE.MeshStandardMaterial({ color: 0x150430 });
-    const mPupilL = new THREE.Mesh(mPupilGeo, mDark);
-    mPupilL.position.set(-0.14, 0.1, 0.47);
-    const mPupilR = mPupilL.clone();
-    mPupilR.position.x = 0.16;
-    monsterGroup.add(monsterBody, mEyeL, mEyeR, mPupilL, mPupilR);
-    rightIsland.add(monsterGroup);
-
-    // Floating Golden Coins
-    const floatingCoins: THREE.Mesh[] = [];
-    const coinGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.07, 18);
-    const coinMat = new THREE.MeshStandardMaterial({
-      color: 0xffc928,
-      emissive: 0xff9900,
-      emissiveIntensity: 0.22,
-      roughness: 0.2,
-      metalness: 0.8,
-    });
-    const coinPositions: Array<[number, number, number]> = [
-      [-2.35, 1.9, -0.4],
-      [2.5, 2.25, -0.8],
-      [-3.1, 3.2, -2.5],
-      [3.35, 0.95, 0.3],
-    ];
-    coinPositions.forEach(([cx, cy, cz]) => {
-      const c = new THREE.Mesh(coinGeo, coinMat);
-      c.rotation.z = Math.PI / 2;
-      c.position.set(cx, cy, cz);
-      c.userData.baseY = cy;
-      worldGroup.add(c);
-      floatingCoins.push(c);
-    });
-
-    // === FANTASY TOWN BUILDINGS & CASTLES IN BACKGROUND ===
+    // === STYLIZED CARTOON CITY SKYLINE + GIANT MECH SILHOUETTE ===
     const bgGroup = new THREE.Group();
     const buildingSpecs = [
-      { x: -11, y: -2.2, z: -13, w: 3.4, h: 7.5, d: 3.4, col: 0x6246ea, roof: 0xff8a24 },
-      { x: -6.8, y: -2.8, z: -15, w: 3.8, h: 9.2, d: 3.6, col: 0x42b9ff, roof: 0x8b35ff },
-      { x: 7.2, y: -2.5, z: -14.5, w: 3.6, h: 8.4, d: 3.4, col: 0xff6b9d, roof: 0xffc928 },
-      { x: 11.4, y: -2.0, z: -13, w: 3.4, h: 7.0, d: 3.2, col: 0x5c36b5, roof: 0x42b9ff },
+      { x: -13.5, y: -3.5, z: -14, w: 3.4, h: 11.5, d: 3.2, col: 0x5478c9, win: 0xbfe9ff },
+      { x: -9.6, y: -3.5, z: -15.5, w: 3.2, h: 10.2, d: 3.2, col: 0x706bc4, win: 0xd9d8ff },
+      { x: -6.2, y: -3.5, z: -13.5, w: 3.1, h: 9.2, d: 3.0, col: 0x458be0, win: 0xc2eeff },
+      { x: -3.2, y: -3.5, z: -17.5, w: 2.8, h: 10.8, d: 2.8, col: 0x7a93dc, win: 0xe2f5ff },
+      { x: 0.4, y: -3.5, z: -18.5, w: 3.0, h: 9.5, d: 3.0, col: 0x5e7ad1, win: 0xd0efff },
+      { x: 5.5, y: -3.5, z: -14.5, w: 3.3, h: 8.6, d: 3.0, col: 0x4961a8, win: 0x99c2ff },
+      { x: 9.2, y: -3.5, z: -13.5, w: 3.2, h: 9.8, d: 3.2, col: 0x5a73c4, win: 0xc2e9ff },
+      { x: 13.0, y: -3.5, z: -15.0, w: 3.5, h: 11.0, d: 3.4, col: 0x4164b5, win: 0xb2dfff },
     ];
-    const winMat = new THREE.MeshStandardMaterial({
-      color: 0xbef2ff,
-      emissive: 0x67d8ff,
-      emissiveIntensity: 0.4,
-      roughness: 0.2,
-    });
+
     buildingSpecs.forEach((b) => {
       const tower = new THREE.Mesh(
         new THREE.BoxGeometry(b.w, b.h, b.d),
-        new THREE.MeshStandardMaterial({ color: b.col, roughness: 0.65 }),
+        new THREE.MeshStandardMaterial({ color: b.col, roughness: 0.72 }),
       );
-      tower.position.set(b.x, b.y + b.h / 2 - 2, b.z);
+      tower.position.set(b.x, b.y + b.h / 2, b.z);
       bgGroup.add(tower);
 
-      const roof = new THREE.Mesh(
-        new THREE.ConeGeometry(b.w * 0.72, 2.2, 4),
-        new THREE.MeshStandardMaterial({ color: b.roof, roughness: 0.45 }),
+      const roofCap = new THREE.Mesh(
+        new THREE.BoxGeometry(b.w + 0.16, 0.28, b.d + 0.16),
+        new THREE.MeshStandardMaterial({ color: 0x3b4d8f, roughness: 0.6 }),
       );
-      roof.rotation.y = Math.PI / 4;
-      roof.position.set(b.x, b.y + b.h - 0.9, b.z);
-      bgGroup.add(roof);
+      roofCap.position.set(b.x, b.y + b.h + 0.1, b.z);
+      bgGroup.add(roofCap);
 
-      const win = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.65, b.h * 0.55, 0.14), winMat);
-      win.position.set(b.x, b.y + b.h * 0.52 - 1.6, b.z + b.d / 2 + 0.02);
-      bgGroup.add(win);
+      const winMat = new THREE.MeshStandardMaterial({
+        color: b.win,
+        emissive: b.win,
+        emissiveIntensity: 0.18,
+        roughness: 0.3,
+      });
+      for (let row = 0; row < 4; row++) {
+        const winStrip = new THREE.Mesh(new THREE.BoxGeometry(b.w * 0.72, 0.55, 0.1), winMat);
+        winStrip.position.set(b.x, b.y + b.h - 1.2 - row * 1.4, b.z + b.d / 2 + 0.03);
+        bgGroup.add(winStrip);
+      }
     });
 
-    // Background Castle Silhouette behind center-right
-    const castleKeep = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.1, 2.3, 9.5, 12),
-      new THREE.MeshStandardMaterial({ color: 0x3b187a, roughness: 0.75 }),
-    );
-    castleKeep.position.set(0.4, 0.2, -21);
-    const castleSpire = new THREE.Mesh(
-      new THREE.ConeGeometry(2.4, 3.8, 12),
-      new THREE.MeshStandardMaterial({ color: 0xff8a24, roughness: 0.45 }),
-    );
-    castleSpire.position.set(0.4, 6.8, -21);
-    bgGroup.add(castleKeep, castleSpire);
+    // Giant Stylized Green Chore-Mech / Titan Silhouette on the right skyline
+    const mechGroup = new THREE.Group();
+    const mechMat = new THREE.MeshStandardMaterial({ color: 0x4a7b52, roughness: 0.65 });
+    const mechDarkMat = new THREE.MeshStandardMaterial({ color: 0x2c4b34, roughness: 0.6 });
+    const mechTorso = new THREE.Mesh(new THREE.BoxGeometry(3.4, 4.4, 2.2), mechMat);
+    mechTorso.position.set(3.8, 2.2, -13.8);
+    mechTorso.rotation.z = -0.14;
+    const mechShoulder = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.8, 2.0), mechDarkMat);
+    mechShoulder.position.set(5.4, 3.3, -13.6);
+    mechShoulder.rotation.z = -0.25;
+    const mechHead = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.3, 1.5), mechMat);
+    mechHead.position.set(3.5, 4.8, -13.6);
+    mechHead.rotation.z = -0.1;
+    mechGroup.add(mechTorso, mechShoulder, mechHead);
+    bgGroup.add(mechGroup);
+
+    // Soft Lavender Smoke Puff behind the Mech (matching reference sky)
+    const smokeMat = new THREE.MeshStandardMaterial({ color: 0xd9c2e9, roughness: 0.92 });
+    const smokeSpecs: Array<[number, number, number, number]> = [
+      [2.2, 4.6, -15.5, 1.7],
+      [3.9, 5.4, -15.8, 2.0],
+      [1.3, 3.6, -15.4, 1.4],
+      [4.7, 4.1, -15.6, 1.5],
+    ];
+    smokeSpecs.forEach(([sx, sy, sz, sr]) => {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(sr, 12, 12), smokeMat);
+      puff.position.set(sx, sy, sz);
+      bgGroup.add(puff);
+    });
+
     scene.add(bgGroup);
 
-    // Stylized Clouds
+    // Fluffy White Cartoon Clouds
     const clouds: THREE.Group[] = [];
-    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
     const cloudCount = isSoftwareGl ? 3 : 6;
     for (let i = 0; i < cloudCount; i++) {
       const cg = new THREE.Group();
-      const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 10), cloudMat);
-      const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.68, 10, 10), cloudMat);
-      s2.position.set(-0.75, -0.15, 0);
-      const s3 = new THREE.Mesh(new THREE.SphereGeometry(0.72, 10, 10), cloudMat);
-      s3.position.set(0.75, -0.1, 0);
+      const s1 = new THREE.Mesh(new THREE.SphereGeometry(1.05, 10, 10), cloudMat);
+      const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 10), cloudMat);
+      s2.position.set(-0.85, -0.15, 0);
+      const s3 = new THREE.Mesh(new THREE.SphereGeometry(0.8, 10, 10), cloudMat);
+      s3.position.set(0.85, -0.1, 0);
       cg.add(s1, s2, s3);
-      cg.position.set(-10 + i * 4.2, 4.4 + (i % 3) * 1.1, -10 - (i % 2) * 4);
-      cg.userData.speed = 0.18 + (i % 3) * 0.07;
+      cg.position.set(-11 + i * 4.5, 4.8 + (i % 3) * 0.9, -12 - (i % 2) * 3);
+      cg.userData.speed = 0.14 + (i % 3) * 0.05;
       scene.add(cg);
       clouds.push(cg);
     }
@@ -793,7 +731,7 @@ export function LobbyStage3D({
 
     const heroHolder = new THREE.Group();
     const petHolder = new THREE.Group();
-    petHolder.position.set(1.55, 0.42, 0.35);
+    petHolder.position.set(-1.35, 0.16, -0.25);
     turntableGroup.add(heroHolder, petHolder);
 
     let heroRig: ReturnType<typeof buildHeroModel> | null = null;
@@ -916,8 +854,8 @@ export function LobbyStage3D({
       const h = container.clientHeight || window.innerHeight;
       camera.aspect = w / h;
       // Slightly pull camera back on narrow portrait screens so hero + pet fit comfortably
-      camera.position.z = w < 640 ? 9.4 : w < 1024 ? 8.3 : 7.6;
-      camera.position.y = w < 640 ? 2.6 : 2.75;
+      camera.position.z = w < 640 ? 8.6 : w < 1024 ? 7.6 : 6.9;
+      camera.position.y = w < 640 ? 2.15 : 2.25;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
@@ -1009,19 +947,9 @@ export function LobbyStage3D({
         mote.position.y = (mote.userData.baseY as number) + Math.sin(t * 1.6 + ph) * 0.28;
       });
 
-      // Pet floating bounce
-      petHolder.position.y = 0.42 + Math.sin(t * 3.2 + 1.0) * 0.16 + jumpY * 0.55;
+      // Pet subtle hop beside hero
+      petHolder.position.y = 0.16 + Math.sin(t * 3.0 + 1.0) * 0.08 + jumpY * 0.55;
       petHolder.rotation.y = Math.sin(t * 1.4) * 0.25;
-
-      // Floating islands & chore props
-      leftIsland.position.y = -0.35 + Math.sin(t * 1.3) * 0.14;
-      rightIsland.position.y = 0.15 + Math.sin(t * 1.5 + 1.4) * 0.16;
-      monsterGroup.rotation.y = Math.sin(t * 1.8) * 0.35;
-
-      floatingCoins.forEach((coin, i) => {
-        coin.rotation.x = t * 2.1 + i;
-        coin.position.y = (coin.userData.baseY as number) + Math.sin(t * 2.2 + i) * 0.18;
-      });
 
       clouds.forEach((c) => {
         c.position.x += (c.userData.speed as number) * delta;

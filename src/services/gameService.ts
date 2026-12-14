@@ -1367,6 +1367,261 @@ export async function petInteraction(profile: PlayerProfile, action: 'pet' | 'tr
   }
 }
 
+export async function recordArcadeBattleRun(
+  roomId: string,
+  player: PlayerProfile,
+  activeBoss: BossBattle | null,
+  run: {
+    score: number;
+    bossDamage: number;
+    xpEarned: number;
+    coinsEarned: number;
+    maxCombo: number;
+    runLabel: string;
+  },
+): Promise<{
+  xpEarned: number;
+  coinsEarned: number;
+  damageDealt: number;
+  bossDefeated: boolean;
+  leveledUp: boolean;
+  newLevel: number;
+}> {
+  const baseXp = Math.max(5, Math.min(250, Math.round(run.xpEarned)));
+  const baseCoins = Math.max(5, Math.min(150, Math.round(run.coinsEarned)));
+  const requestedDamage = Math.max(0, Math.min(400, Math.round(run.bossDamage)));
+
+  try {
+    const profileRef = doc(db, 'profiles', player.uid);
+    const memberRef = doc(db, 'rooms', roomId, 'members', player.uid);
+    const bossRef = activeBoss ? doc(db, 'rooms', roomId, 'bosses', activeBoss.id) : null;
+
+    const result = await runTransaction(db, async (tx) => {
+      const [profSnap, memSnap, bossSnap] = await Promise.all([
+        tx.get(profileRef),
+        tx.get(memberRef),
+        bossRef ? tx.get(bossRef) : Promise.resolve(null),
+      ]);
+
+      if (!profSnap.exists() || !memSnap.exists()) {
+        throw new Error('Player profile or room membership missing.');
+      }
+
+      const liveProfile = profSnap.data() as PlayerProfile;
+      const liveMember = memSnap.data() as RoomMember;
+
+      let totalXp = baseXp;
+      let totalCoins = baseCoins;
+      let damageDealt = 0;
+      let bossDefeated = false;
+      const nextAchievements = [...liveProfile.unlockedAchievements];
+
+      if (bossSnap && bossSnap.exists() && requestedDamage > 0) {
+        const liveBoss = bossSnap.data() as BossBattle;
+        if (liveBoss.status === 'active' && liveBoss.currentHealth > 0) {
+          damageDealt = Math.min(liveBoss.currentHealth, requestedDamage);
+          const nextHp = Math.max(0, liveBoss.currentHealth - damageDealt);
+          bossDefeated = nextHp === 0;
+
+          tx.update(bossRef!, {
+            currentHealth: nextHp,
+            status: bossDefeated ? 'defeated' : 'active',
+            rewardDistributed: bossDefeated,
+            updatedAt: serverTimestamp(),
+          });
+
+          const contribId = makeId('dmg');
+          tx.set(doc(db, 'rooms', roomId, 'bossContributions', contribId), {
+            id: contribId,
+            bossId: liveBoss.id,
+            userId: player.uid,
+            username: player.username,
+            questId: 'arcade_blitz',
+            questTitle: run.runLabel.slice(0, 80) || 'Chaos Blitz Strike',
+            damage: damageDealt,
+            createdAt: serverTimestamp(),
+          });
+
+          if (bossDefeated) {
+            totalXp += liveBoss.xpReward;
+            totalCoins += liveBoss.coinReward;
+            if (!nextAchievements.includes('boss_slayer')) {
+              nextAchievements.push('boss_slayer');
+            }
+          }
+        }
+      }
+
+      // Enforce Firestore security rule bounds cleanly
+      totalXp = Math.min(600, totalXp);
+      totalCoins = Math.min(400, totalCoins);
+
+      const nextXp = liveProfile.xp + totalXp;
+      const nextLevel = Math.min(liveProfile.level + 2, calculateLevelFromXp(nextXp));
+      const leveledUp = nextLevel > liveProfile.level;
+
+      if (nextLevel >= 4 && !nextAchievements.includes('perfect_week')) {
+        nextAchievements.push('perfect_week');
+      }
+
+      tx.update(profileRef, {
+        xp: nextXp,
+        level: nextLevel,
+        coins: liveProfile.coins + totalCoins,
+        bossesDefeated: liveProfile.bossesDefeated + (bossDefeated ? 1 : 0),
+        petHappiness: Math.min(100, liveProfile.petHappiness + 6),
+        unlockedAchievements: nextAchievements,
+        lastRewardRoomId: roomId,
+        updatedAt: serverTimestamp(),
+      });
+
+      tx.update(memberRef, {
+        roomXp: liveMember.roomXp + totalXp,
+        weeklyXp: liveMember.weeklyXp + totalXp,
+        dailyXp: liveMember.dailyXp + totalXp,
+        level: nextLevel,
+        onlineStatus: 'online',
+        lastSeenAt: serverTimestamp(),
+      });
+
+      const txId = makeId('tx');
+      tx.set(doc(db, 'profiles', player.uid, 'transactions', txId), {
+        id: txId,
+        userId: player.uid,
+        transactionType: bossDefeated ? 'boss_reward' : 'quest_reward',
+        amount: totalCoins,
+        xpAmount: totalXp,
+        description: bossDefeated
+          ? `Chaos Blitz KO! Defeated ${activeBoss?.bossName || 'Boss'}`
+          : `${run.runLabel} (Score ${run.score}, ${run.maxCombo}x combo)`,
+        createdAt: serverTimestamp(),
+      });
+
+      return {
+        xpEarned: totalXp,
+        coinsEarned: totalCoins,
+        damageDealt,
+        bossDefeated,
+        leveledUp,
+        newLevel: nextLevel,
+      };
+    });
+
+    const actId = makeId('act');
+    await setDoc(doc(db, 'rooms', roomId, 'activities', actId), {
+      id: actId,
+      roomId,
+      actorId: player.uid,
+      actorName: player.username,
+      type: result.bossDefeated ? 'boss_defeated' : result.damageDealt > 0 ? 'boss_damaged' : 'challenge',
+      text: result.bossDefeated
+        ? `${player.username} KO'd ${activeBoss?.bossName || 'the Boss'} in Chaos Blitz!`
+        : result.damageDealt > 0
+          ? `${player.username} dealt ${result.damageDealt} DMG in Chaos Blitz (${run.maxCombo}x combo)!`
+          : `${player.username} scored ${run.score} pts in Chaos Blitz (+${result.xpEarned} XP)!`,
+      createdAt: serverTimestamp(),
+    });
+
+    return result;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `rooms/${roomId}/arcade`);
+  }
+}
+
+export async function openMysteryChest(profile: PlayerProfile): Promise<{
+  title: string;
+  subtitle: string;
+  coinsDelta: number;
+  xpDelta: number;
+  unlockedItemName?: string;
+}> {
+  const chestCost = 60;
+  try {
+    return await runTransaction(db, async (tx) => {
+      const profRef = doc(db, 'profiles', profile.uid);
+      const snap = await tx.get(profRef);
+      const live = snap.data() as PlayerProfile;
+      if (live.coins < chestCost) {
+        throw new Error(`Need ${chestCost - live.coins} more coins to open a Chaos Chest.`);
+      }
+
+      const lockedCosmetics = SHOP_CATALOG.filter(
+        (i) => i.cost > 0 && i.cost <= 240 && !live.unlockedItems.includes(i.id),
+      );
+      const roll = Math.random();
+
+      let title = '';
+      let subtitle = '';
+      let coinPrize = 0;
+      let xpPrize = 0;
+      let happinessBoost = 8;
+      let unlockedItemName: string | undefined;
+      const nextUnlocked = [...live.unlockedItems];
+
+      if (lockedCosmetics.length > 0 && roll < 0.35) {
+        const picked = lockedCosmetics[Math.floor(Math.random() * lockedCosmetics.length)];
+        nextUnlocked.push(picked.id);
+        unlockedItemName = picked.name;
+        xpPrize = 35;
+        title = `Unlocked ${picked.name}!`;
+        subtitle = `Rare gear drop + ${xpPrize} Bonus XP`;
+      } else if (roll < 0.6) {
+        coinPrize = 95;
+        xpPrize = 40;
+        title = 'Golden Coin Hoard!';
+        subtitle = '+95 Coins & +40 XP';
+      } else if (roll < 0.85) {
+        coinPrize = 45;
+        xpPrize = 95;
+        happinessBoost = 15;
+        title = 'Mega XP Tome!';
+        subtitle = '+95 XP, +45 Coins & +15% Pet Mood';
+      } else {
+        coinPrize = 150;
+        xpPrize = 60;
+        happinessBoost = 20;
+        title = 'LEGENDARY JACKPOT!';
+        subtitle = '+150 Coins, +60 XP & +20% Pet Mood';
+      }
+
+      const netCoins = coinPrize - chestCost;
+      const nextXp = live.xp + xpPrize;
+      const nextLevel = Math.min(live.level + 2, calculateLevelFromXp(nextXp));
+
+      tx.update(profRef, {
+        coins: live.coins + netCoins,
+        xp: nextXp,
+        level: nextLevel,
+        petHappiness: Math.min(100, live.petHappiness + happinessBoost),
+        unlockedItems: nextUnlocked,
+        updatedAt: serverTimestamp(),
+      });
+
+      const txId = makeId('tx');
+      tx.set(doc(db, 'profiles', profile.uid, 'transactions', txId), {
+        id: txId,
+        userId: profile.uid,
+        transactionType: 'wheel_spin',
+        amount: netCoins,
+        xpAmount: xpPrize,
+        description: `Chaos Chest: ${title}`,
+        createdAt: serverTimestamp(),
+      });
+
+      return {
+        title,
+        subtitle,
+        coinsDelta: netCoins,
+        xpDelta: xpPrize,
+        unlockedItemName,
+      };
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('more coins')) throw error;
+    handleFirestoreError(error, OperationType.UPDATE, `profiles/${profile.uid}`);
+  }
+}
+
 export async function updateProfileInfo(
   uid: string,
   updates: { username?: string; avatar?: string; petName?: string },

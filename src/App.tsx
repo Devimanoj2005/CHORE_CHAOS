@@ -50,6 +50,7 @@ import { BossBattleView } from './components/BossBattleView';
 import { LeaderboardView } from './components/LeaderboardView';
 import { RewardsShopView } from './components/RewardsShopView';
 import { ProfileView } from './components/ProfileView';
+import { PlayArenaView } from './components/PlayArenaView';
 
 function ChoreChaosApp() {
   const [authReady, setAuthReady] = useState(false);
@@ -74,8 +75,17 @@ function ChoreChaosApp() {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const [activePage, setActivePage] = useState<AppPage>('home');
+  const [arenaLaunch, setArenaLaunch] = useState<{ mode: 'blitz' | 'speedrun'; questId: string | null }>({
+    mode: 'blitz',
+    questId: null,
+  });
   const [roomModalTrigger, setRoomModalTrigger] = useState(0);
   const [toast, setToast] = useState<{ text: string; tone: 'success' | 'error' } | null>(null);
+
+  const openPlayArena = useCallback((mode: 'blitz' | 'speedrun' = 'blitz', questId: string | null = null) => {
+    setArenaLaunch({ mode, questId });
+    setActivePage('play');
+  }, []);
 
   const inviteCodeParam =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('invite') || '' : '';
@@ -253,7 +263,21 @@ function ChoreChaosApp() {
             activities={activities}
             pendingApprovalsCount={pendingForOthersCount}
             onNavigate={setActivePage}
+            onPlay={() => openPlayArena('blitz', null)}
+            onStartQuestRun={(qId) => openPlayArena('speedrun', qId)}
             onOpenRooms={() => setRoomModalTrigger((n) => n + 1)}
+            onNotify={notify}
+          />
+        )}
+        {activePage === 'play' && (
+          <PlayArenaView
+            profile={profile}
+            room={room}
+            quests={quests}
+            activeBoss={activeBoss}
+            initialMode={arenaLaunch.mode}
+            initialQuestId={arenaLaunch.questId}
+            onNavigate={setActivePage}
             onNotify={notify}
           />
         )}
@@ -274,6 +298,7 @@ function ChoreChaosApp() {
             quests={quests}
             submissions={submissions}
             activeBoss={activeBoss}
+            onStartQuestRun={(qId) => openPlayArena('speedrun', qId)}
             onNotify={notify}
           />
         )}
@@ -285,6 +310,7 @@ function ChoreChaosApp() {
             contributions={contributions}
             quests={quests}
             onNavigate={setActivePage}
+            onPlayBlitz={() => openPlayArena('blitz', null)}
             onNotify={notify}
           />
         )}

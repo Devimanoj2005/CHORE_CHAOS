@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { Coins, Gift, Check, Plus, Sparkles, RotateCcw } from 'lucide-react';
+import { Coins, Gift, Check, Plus, Sparkles, RotateCcw, PackageOpen } from 'lucide-react';
 import { SHOP_CATALOG } from '../data/gameCatalog';
 import {
   createCustomRoomReward,
   equipShopItem,
+  openMysteryChest,
   purchaseShopItem,
   redeemCustomReward,
   resetCustomReward,
 } from '../services/gameService';
 import type { CustomReward, PlayerProfile, Room } from '../types/game';
-import { playCoinCollect } from '../utils/sound';
+import { playCoinCollect, playLootOpen } from '../utils/sound';
 import { PetPortrait } from './Artwork';
 
 interface RewardsShopViewProps {
@@ -30,6 +31,26 @@ export function RewardsShopView({
   const [newTitle, setNewTitle] = useState('');
   const [newDesc, setNewDesc] = useState('');
   const [newCost, setNewCost] = useState(120);
+  const [chestBusy, setChestBusy] = useState(false);
+  const [chestResult, setChestResult] = useState<{
+    title: string;
+    subtitle: string;
+  } | null>(null);
+
+  const handleOpenChest = async () => {
+    setChestBusy(true);
+    setChestResult(null);
+    try {
+      const res = await openMysteryChest(profile);
+      playLootOpen();
+      setChestResult({ title: res.title, subtitle: res.subtitle });
+      onNotify(`${res.title} (${res.subtitle})`, 'success');
+    } catch (err: unknown) {
+      onNotify(err instanceof Error ? err.message : 'Could not open chest.', 'error');
+    } finally {
+      setChestBusy(false);
+    }
+  };
 
   const isRoomOwner = Boolean(room && room.ownerId === profile.uid);
 
@@ -107,6 +128,40 @@ export function RewardsShopView({
           <Coins className="h-5 w-5 text-[#FFB02E]" />
           {profile.coins} Coins
         </div>
+      </div>
+
+      {/* Mystery Chaos Chest Banner */}
+      <div className="game-panel rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="h-14 w-14 rounded-2xl bg-gradient-to-b from-[#FFE259] to-[#FF9914] border-2 border-[#14032c] flex items-center justify-center shrink-0 shadow-lg">
+            <PackageOpen className="h-7 w-7 text-[#14032c]" />
+          </div>
+          <div>
+            <div className="text-xs font-display font-bold uppercase tracking-wider text-[#FFC928]">
+              Mystery Loot Drop
+            </div>
+            <h2 className="font-display text-lg sm:text-xl font-bold text-white">Chaos Treasure Chest</h2>
+            <p className="text-xs text-purple-200/80">
+              Roll for rare Hero Gear, Pet Skins, or Mega Coin &amp; XP Jackpots!
+            </p>
+            {chestResult && (
+              <div className="mt-1.5 inline-flex items-center gap-2 rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-1 text-xs font-bold text-emerald-200">
+                <Sparkles className="h-3.5 w-3.5 text-[#FFC928]" />
+                {chestResult.title} — {chestResult.subtitle}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={chestBusy || profile.coins < 60}
+          onClick={handleOpenChest}
+          className="game-btn-3d game-btn-yellow rounded-2xl px-5 py-3 text-sm font-display font-bold text-white inline-flex items-center justify-center gap-2 shrink-0 disabled:opacity-50"
+        >
+          <Coins className="h-4 w-4" />
+          <span className="game-text-outline">{chestBusy ? 'Opening...' : 'Open Chest · 60 Coins'}</span>
+        </button>
       </div>
 
       <div className="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-[#160530]/90 border border-purple-400/20">

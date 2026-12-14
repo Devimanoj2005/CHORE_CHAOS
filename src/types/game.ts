@@ -222,6 +222,7 @@ export interface CustomReward {
 
 export type AppPage =
   | 'home'
+  | 'play'
   | 'lobby'
   | 'quests'
   | 'battle'
