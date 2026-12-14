@@ -4,6 +4,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
+  signInWithRedirect,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
@@ -11,18 +12,49 @@ import {
   signOut,
 } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import appletFirebaseConfig from '../../firebase-applet-config.json';
 
-const app = getApps().find((a) => a.name === '[DEFAULT]') ?? initializeApp(firebaseConfig);
+const hasCustomEnvConfig = Boolean(
+  import.meta.env.VITE_FIREBASE_API_KEY && import.meta.env.VITE_FIREBASE_PROJECT_ID,
+);
+
+const activeFirebaseConfig = hasCustomEnvConfig
+  ? {
+      apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+      authDomain:
+        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN ||
+        `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebaseapp.com`,
+      projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+      storageBucket:
+        import.meta.env.VITE_FIREBASE_STORAGE_BUCKET ||
+        `${import.meta.env.VITE_FIREBASE_PROJECT_ID}.firebasestorage.app`,
+      messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
+      appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
+      measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || '',
+      firestoreDatabaseId: import.meta.env.VITE_FIREBASE_DATABASE_ID || '',
+    }
+  : appletFirebaseConfig;
+
+const app = getApps().find((a) => a.name === '[DEFAULT]') ?? initializeApp(activeFirebaseConfig);
 
 const analyticsConfig = {
-  apiKey: 'AIzaSyDx97XY1lCjZivoQLb0qG2GUJu617V5jmU',
-  authDomain: 'mychallo.firebaseapp.com',
-  projectId: 'mychallo',
-  storageBucket: 'mychallo.firebasestorage.app',
-  messagingSenderId: '647866323574',
-  appId: '1:647866323574:web:0a3f07e90532640bd2c557',
-  measurementId: 'G-T6BKT70GHZ',
+  apiKey: activeFirebaseConfig.measurementId
+    ? activeFirebaseConfig.apiKey
+    : 'AIzaSyDx97XY1lCjZivoQLb0qG2GUJu617V5jmU',
+  authDomain: activeFirebaseConfig.measurementId
+    ? activeFirebaseConfig.authDomain
+    : 'mychallo.firebaseapp.com',
+  projectId: activeFirebaseConfig.measurementId ? activeFirebaseConfig.projectId : 'mychallo',
+  storageBucket: activeFirebaseConfig.measurementId
+    ? activeFirebaseConfig.storageBucket
+    : 'mychallo.firebasestorage.app',
+  messagingSenderId: activeFirebaseConfig.measurementId
+    ? activeFirebaseConfig.messagingSenderId
+    : '647866323574',
+  appId: activeFirebaseConfig.measurementId
+    ? activeFirebaseConfig.appId
+    : '1:647866323574:web:0a3f07e90532640bd2c557',
+  measurementId: activeFirebaseConfig.measurementId || 'G-T6BKT70GHZ',
 };
 
 export let analytics: Analytics | null = null;
@@ -40,7 +72,9 @@ if (typeof window !== 'undefined') {
     });
 }
 
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db = activeFirebaseConfig.firestoreDatabaseId
+  ? getFirestore(app, activeFirebaseConfig.firestoreDatabaseId)
+  : getFirestore(app);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
@@ -108,7 +142,17 @@ async function testConnection() {
 
 void testConnection();
 
-export const signInWithGoogle = () => signInWithPopup(auth, googleProvider);
+export const signInWithGoogle = async () => {
+  try {
+    return await signInWithPopup(auth, googleProvider);
+  } catch (err) {
+    const code = (err as { code?: string })?.code;
+    if (code === 'auth/popup-blocked' && typeof window !== 'undefined' && window.self === window.top) {
+      return signInWithRedirect(auth, googleProvider);
+    }
+    throw err;
+  }
+};
 export const loginWithEmail = (email: string, password: string) =>
   signInWithEmailAndPassword(auth, email, password);
 export const registerWithEmail = async (email: string, password: string) => {

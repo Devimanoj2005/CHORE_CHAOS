@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { X, Mail, Lock, Sparkles, ArrowLeft, Info } from 'lucide-react';
-import { loginWithEmail, registerWithEmail, resetPassword, signInWithGoogle } from '../lib/firebase';
+import { auth, loginWithEmail, registerWithEmail, resetPassword, signInWithGoogle } from '../lib/firebase';
 import { ChoreChaosLogo } from './Artwork';
 
 interface AuthModalProps {
@@ -17,6 +17,8 @@ export function AuthModal({ initialMode, onClose }: AuthModalProps) {
   const [error, setError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
 
+  const projectId = auth.app.options.projectId || 'your Firebase project';
+
   const handleGoogleSignIn = async () => {
     setError('');
     setInfoMessage('');
@@ -28,7 +30,7 @@ export function AuthModal({ initialMode, onClose }: AuthModalProps) {
       const msg = err instanceof Error ? err.message : 'Google sign-in failed.';
       if (msg.includes('unauthorized-domain')) {
         setError(
-          `Add "${window.location.hostname}" under Firebase Console -> Authentication -> Settings -> Authorized domains.`,
+          `Add "${window.location.hostname}" under Firebase Console (${projectId}) -> Authentication -> Settings -> Authorized domains.`,
         );
       } else {
         setError(msg.replace('Firebase: ', ''));
@@ -84,7 +86,7 @@ export function AuthModal({ initialMode, onClose }: AuthModalProps) {
       const raw = err instanceof Error ? err.message : 'Authentication failed.';
       if (raw.includes('operation-not-allowed')) {
         setError(
-          'Email/Password sign-in is not yet enabled in your Firebase Console (Authentication -> Sign-in method). Use Continue with Google below for instant access!',
+          `Email/Password sign-in is not yet enabled in Firebase Console (${projectId}) under Authentication -> Sign-in method.`,
         );
       } else {
         setError(raw.replace('Firebase: ', ''));
