@@ -88,4 +88,7 @@ npm run dev
 
 ## License
 
+
 This project is developed for educational and hackathon purposes.
+
+
