@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #180633;
+  color: #ffffff;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dark fantasy purple backdrop */
+.chaos-bg {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(139, 53, 255, 0.28) 0%, transparent 42%),
+    radial-gradient(circle at 84% 18%, rgba(255, 138, 36, 0.14) 0%, transparent 36%),
+    radial-gradient(circle at 50% 90%, rgba(98, 29, 196, 0.25) 0%, transparent 50%),
+    linear-gradient(180deg, #1b0638 0%, #240b4b 52%, #170530 100%);
+}
+
+/* Primary surface cards */
+.chaos-card {
+  background: linear-gradient(160deg, rgba(53, 20, 107, 0.88) 0%, rgba(36, 11, 75, 0.94) 100%);
+  border: 1px solid rgba(168, 128, 255, 0.2);
+  box-shadow: 0 12px 32px -12px rgba(9, 2, 22, 0.72);
+}
+
+.chaos-card-subtle {
+  background: rgba(34, 10, 72, 0.72);
+  border: 1px solid rgba(168, 128, 255, 0.16);
+}
+
+/* Signature fiery orange CTA */
+.btn-chaos-orange {
+  background: linear-gradient(180deg, #ffb02e 0%, #ff7a18 52%, #f54e1e 100%);
+  box-shadow: 0 6px 20px -4px rgba(255, 122, 24, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), filter 150ms ease;
+}
+
+.btn-chaos-orange:hover:not(:disabled) {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.btn-chaos-orange:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+/* Signature electric purple CTA */
+.btn-chaos-purple {
+  background: linear-gradient(180deg, #9d50ff 0%, #7c2ae8 100%);
+  box-shadow: 0 6px 20px -4px rgba(139, 53, 255, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.28);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), filter 150ms ease;
+}
+
+.btn-chaos-purple:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.btn-chaos-purple:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+/* Glowing XP and Boss HP bars */
+.xp-bar-fill {
+  background: linear-gradient(90deg, #ff8a24 0%, #ff3d8b 52%, #8b35ff 100%);
+  box-shadow: 0 0 14px rgba(255, 138, 36, 0.45);
+}
+
+.boss-hp-fill {
+  background: linear-gradient(90deg, #ff385c 0%, #ff6a2b 65%, #ff9f2e 100%);
+  box-shadow: 0 0 16px rgba(255, 56, 92, 0.55);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(24, 6, 51, 0.4);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(139, 53, 255, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 53, 255, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

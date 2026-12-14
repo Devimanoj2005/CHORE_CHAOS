@@ -1,0 +1,415 @@
+{
+  "entities": {
+    "PrivateUser": {
+      "title": "PrivateUser",
+      "description": "Private user account settings and PII isolated from public profiles",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 160 },
+        "notificationsEnabled": { "type": "boolean" },
+        "soundEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "notificationsEnabled", "soundEnabled", "createdAt", "updatedAt"]
+    },
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Public RPG player profile with level, XP, coins, character customization, pet, and achievements",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "avatar": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "characterOutfit": { "type": "string", "maxLength": 64 },
+        "characterHat": { "type": "string", "maxLength": 64 },
+        "characterAccessory": { "type": "string", "maxLength": 64 },
+        "profileFrame": { "type": "string", "maxLength": 64 },
+        "level": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "streak": { "type": "integer" },
+        "lastActiveDate": { "type": "string", "maxLength": 16 },
+        "questsCompleted": { "type": "integer" },
+        "bossesDefeated": { "type": "integer" },
+        "petName": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "petSkin": { "type": "string", "maxLength": 64 },
+        "petAccessory": { "type": "string", "maxLength": 64 },
+        "petHappiness": { "type": "integer" },
+        "unlockedItems": { "type": "array" },
+        "unlockedAchievements": { "type": "array" },
+        "currentRoomId": { "type": "string", "maxLength": 128 },
+        "lastRewardRoomId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "username",
+        "avatar",
+        "characterOutfit",
+        "characterHat",
+        "characterAccessory",
+        "profileFrame",
+        "level",
+        "xp",
+        "coins",
+        "streak",
+        "lastActiveDate",
+        "questsCompleted",
+        "bossesDefeated",
+        "petName",
+        "petSkin",
+        "petAccessory",
+        "petHappiness",
+        "unlockedItems",
+        "unlockedAchievements",
+        "currentRoomId",
+        "lastRewardRoomId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JoinedRoomIndex": {
+      "title": "JoinedRoomIndex",
+      "description": "Index of rooms joined by a user for scoped listing",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "inviteCode": { "type": "string", "minLength": 4, "maxLength": 12 },
+        "role": { "type": "string", "enum": ["owner", "moderator", "member"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "roomName", "inviteCode", "role", "joinedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "XP and coin reward or purchase transaction ledger",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "transactionType": { "type": "string", "enum": ["quest_reward", "boss_reward", "streak_bonus", "shop_purchase", "custom_reward", "wheel_spin"] },
+        "amount": { "type": "integer" },
+        "xpAmount": { "type": "integer" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "transactionType", "amount", "xpAmount", "description", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "In-app player notification",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "roomId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "senderId", "roomId", "title", "message", "isRead", "createdAt"]
+    },
+    "InviteCode": {
+      "title": "InviteCode",
+      "description": "Unique room invite code mapping",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 4, "maxLength": 12, "pattern": "^[A-Z0-9]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "roomId", "roomName", "ownerId", "createdAt"]
+    },
+    "Room": {
+      "title": "Room",
+      "description": "Multiplayer chore RPG room",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "inviteCode": { "type": "string", "minLength": 4, "maxLength": 12 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "maxMembers": { "type": "integer" },
+        "memberCount": { "type": "integer" },
+        "gameMode": { "type": "string", "enum": ["friendly_competition", "team_challenge", "chore_race", "boss_battle"] },
+        "teamGoalTarget": { "type": "integer" },
+        "teamGoalProgress": { "type": "integer" },
+        "roastModeEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "roomName", "inviteCode", "ownerId", "maxMembers", "memberCount", "gameMode", "teamGoalTarget", "teamGoalProgress", "roastModeEnabled", "createdAt", "updatedAt"]
+    },
+    "RoomMember": {
+      "title": "RoomMember",
+      "description": "Member entry inside a multiplayer room",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "avatar": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "level": { "type": "integer" },
+        "role": { "type": "string", "enum": ["owner", "moderator", "member"] },
+        "onlineStatus": { "type": "string", "enum": ["online", "away", "offline"] },
+        "roomXp": { "type": "integer" },
+        "weeklyXp": { "type": "integer" },
+        "dailyXp": { "type": "integer" },
+        "lastSeenAt": { "type": "string", "format": "date-time" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username", "avatar", "level", "role", "onlineStatus", "roomXp", "weeklyXp", "dailyXp", "lastSeenAt", "joinedAt"]
+    },
+    "Quest": {
+      "title": "Quest",
+      "description": "Household chore quest inside a multiplayer room",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 300 },
+        "category": { "type": "string", "enum": ["Cleaning", "Cooking", "Laundry", "Gardening", "Studying", "Personal Productivity", "Household Maintenance", "Custom"] },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard", "epic"] },
+        "estimatedMinutes": { "type": "integer" },
+        "assignedTo": { "type": "string", "maxLength": 128 },
+        "assignedToName": { "type": "string", "maxLength": 40 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdByName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "xpReward": { "type": "integer" },
+        "coinReward": { "type": "integer" },
+        "status": { "type": "string", "enum": ["available", "assigned", "accepted", "pending_review", "completed", "rejected"] },
+        "modeTag": { "type": "string", "enum": ["daily", "friendly_competition", "team_challenge", "chore_race", "boss_battle"] },
+        "deadline": { "type": "string", "maxLength": 40 },
+        "rewarded": { "type": "boolean" },
+        "approvedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "title",
+        "description",
+        "category",
+        "difficulty",
+        "estimatedMinutes",
+        "assignedTo",
+        "assignedToName",
+        "createdBy",
+        "createdByName",
+        "xpReward",
+        "coinReward",
+        "status",
+        "modeTag",
+        "deadline",
+        "rewarded",
+        "approvedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuestSubmission": {
+      "title": "QuestSubmission",
+      "description": "Photo/note verification submission for a quest",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "questId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "questTitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "username": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "proofUrl": { "type": "string", "maxLength": 200000 },
+        "note": { "type": "string", "maxLength": 300 },
+        "approvalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "reviewedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "roomId", "questId", "questTitle", "userId", "username", "proofUrl", "note", "approvalStatus", "reviewedBy", "submittedAt", "reviewedAt"]
+    },
+    "BossBattle": {
+      "title": "BossBattle",
+      "description": "Shared multiplayer boss battle in a room",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "bossKey": { "type": "string", "enum": ["laundry_hydra", "dish_mountain", "mess_monster", "dust_dragon", "chaos_king"] },
+        "bossName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "mission": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "ability": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "difficulty": { "type": "string", "enum": ["medium", "hard", "epic", "legendary"] },
+        "maxHealth": { "type": "integer" },
+        "currentHealth": { "type": "integer" },
+        "xpReward": { "type": "integer" },
+        "coinReward": { "type": "integer" },
+        "achievementId": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["active", "defeated", "expired"] },
+        "rewardDistributed": { "type": "boolean" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "roomId",
+        "bossKey",
+        "bossName",
+        "mission",
+        "ability",
+        "difficulty",
+        "maxHealth",
+        "currentHealth",
+        "xpReward",
+        "coinReward",
+        "achievementId",
+        "status",
+        "rewardDistributed",
+        "expiresAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BossContribution": {
+      "title": "BossContribution",
+      "description": "Damage contribution record for a boss battle",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bossId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "username": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "questId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "questTitle": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "damage": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "bossId", "userId", "username", "questId", "questTitle", "damage", "createdAt"]
+    },
+    "RoomMessage": {
+      "title": "RoomMessage",
+      "description": "Group chat message in a room lobby",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "senderAvatar": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "type": { "type": "string", "enum": ["chat", "celebration", "challenge", "roast", "system"] },
+        "fireCount": { "type": "integer" },
+        "trophyCount": { "type": "integer" },
+        "laughCount": { "type": "integer" },
+        "clapCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "roomId", "senderId", "senderName", "senderAvatar", "message", "type", "fireCount", "trophyCount", "laughCount", "clapCount", "createdAt"]
+    },
+    "RoomActivity": {
+      "title": "RoomActivity",
+      "description": "Room activity feed event",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "type": { "type": "string", "enum": ["quest_completed", "boss_damaged", "boss_defeated", "achievement", "challenge", "joined", "roast"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "roomId", "actorId", "actorName", "type", "text", "createdAt"]
+    },
+    "CustomReward": {
+      "title": "CustomReward",
+      "description": "Room owner created real-life reward redeemable with coins",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 200 },
+        "cost": { "type": "integer" },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "redeemedBy": { "type": "string", "maxLength": 128 },
+        "redeemedByName": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["available", "redeemed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "roomId", "title", "description", "cost", "createdBy", "redeemedBy", "redeemedByName", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PrivateUser" },
+      "description": "Private user account data and preferences isolated from public profiles"
+    },
+    "/profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Player RPG stats, avatar, pet, and unlocked cosmetics"
+    },
+    "/profiles/{userId}/joinedRooms/{roomId}": {
+      "schema": { "$ref": "#/entities/JoinedRoomIndex" },
+      "description": "Rooms joined by this player"
+    },
+    "/profiles/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Coin and XP ledger for this player"
+    },
+    "/profiles/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Player notifications"
+    },
+    "/inviteCodes/{code}": {
+      "schema": { "$ref": "#/entities/InviteCode" },
+      "description": "Unique room invitation code registry"
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/Room" },
+      "description": "Private multiplayer game rooms"
+    },
+    "/rooms/{roomId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/RoomMember" },
+      "description": "Members belonging to a room"
+    },
+    "/rooms/{roomId}/quests/{questId}": {
+      "schema": { "$ref": "#/entities/Quest" },
+      "description": "Quests inside a room"
+    },
+    "/rooms/{roomId}/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/QuestSubmission" },
+      "description": "Quest completion proof submissions"
+    },
+    "/rooms/{roomId}/bosses/{bossId}": {
+      "schema": { "$ref": "#/entities/BossBattle" },
+      "description": "Multiplayer boss battles in a room"
+    },
+    "/rooms/{roomId}/bossContributions/{contribId}": {
+      "schema": { "$ref": "#/entities/BossContribution" },
+      "description": "Damage contributions toward a boss battle"
+    },
+    "/rooms/{roomId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RoomMessage" },
+      "description": "Real-time group chat messages"
+    },
+    "/rooms/{roomId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/RoomActivity" },
+      "description": "Room activity feed events"
+    },
+    "/rooms/{roomId}/rewards/{rewardId}": {
+      "schema": { "$ref": "#/entities/CustomReward" },
+      "description": "Custom real-life rewards created by the room owner"
+    }
+  }
+}

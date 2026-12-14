@@ -1,0 +1,796 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isRoomMember(roomId) {
+      return isSignedIn() && exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+    }
+
+    function isTargetRoomMember(roomId, targetUid) {
+      return exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(targetUid));
+    }
+
+    function getRoomData(roomId) {
+      return get(/databases/$(database)/documents/rooms/$(roomId)).data;
+    }
+
+    function getMemberData(roomId) {
+      return get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data;
+    }
+
+    function isRoomOwner(roomId) {
+      return isSignedIn() && getRoomData(roomId).ownerId == request.auth.uid;
+    }
+
+    function isRoomModOrOwner(roomId) {
+      return isRoomMember(roomId) && (getMemberData(roomId).role == 'owner' || getMemberData(roomId).role == 'moderator');
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidPrivateUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'notificationsEnabled', 'soundEnabled', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'notificationsEnabled', 'soundEnabled', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 160
+        && data.notificationsEnabled is bool
+        && data.soundEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'username', 'avatar', 'characterOutfit', 'characterHat',
+          'characterAccessory', 'profileFrame', 'level', 'xp', 'coins',
+          'streak', 'lastActiveDate', 'questsCompleted', 'bossesDefeated',
+          'petName', 'petSkin', 'petAccessory', 'petHappiness',
+          'unlockedItems', 'unlockedAchievements', 'currentRoomId',
+          'lastRewardRoomId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'username', 'avatar', 'characterOutfit', 'characterHat',
+          'characterAccessory', 'profileFrame', 'level', 'xp', 'coins',
+          'streak', 'lastActiveDate', 'questsCompleted', 'bossesDefeated',
+          'petName', 'petSkin', 'petAccessory', 'petHappiness',
+          'unlockedItems', 'unlockedAchievements', 'currentRoomId',
+          'lastRewardRoomId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 32
+        && data.avatar is string && data.avatar.size() >= 1 && data.avatar.size() <= 64
+        && data.characterOutfit is string && data.characterOutfit.size() <= 64
+        && data.characterHat is string && data.characterHat.size() <= 64
+        && data.characterAccessory is string && data.characterAccessory.size() <= 64
+        && data.profileFrame is string && data.profileFrame.size() <= 64
+        && data.level is int && data.level >= 1 && data.level <= 100
+        && data.xp is int && data.xp >= 0 && data.xp <= 10000000
+        && data.coins is int && data.coins >= 0 && data.coins <= 10000000
+        && data.streak is int && data.streak >= 0 && data.streak <= 3650
+        && data.lastActiveDate is string && data.lastActiveDate.size() <= 16
+        && data.questsCompleted is int && data.questsCompleted >= 0 && data.questsCompleted <= 1000000
+        && data.bossesDefeated is int && data.bossesDefeated >= 0 && data.bossesDefeated <= 100000
+        && data.petName is string && data.petName.size() >= 1 && data.petName.size() <= 32
+        && data.petSkin is string && data.petSkin.size() <= 64
+        && data.petAccessory is string && data.petAccessory.size() <= 64
+        && data.petHappiness is int && data.petHappiness >= 0 && data.petHappiness <= 100
+        && data.unlockedItems is list && data.unlockedItems.size() <= 60
+        && data.unlockedAchievements is list && data.unlockedAchievements.size() <= 30
+        && data.currentRoomId is string && data.currentRoomId.size() <= 128
+        && data.lastRewardRoomId is string && data.lastRewardRoomId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJoinedRoomIndex(data) {
+      return data.keys().hasAll(['roomId', 'roomName', 'inviteCode', 'role', 'joinedAt'])
+        && data.keys().hasOnly(['roomId', 'roomName', 'inviteCode', 'role', 'joinedAt'])
+        && isValidId(data.roomId)
+        && data.roomName is string && data.roomName.size() >= 2 && data.roomName.size() <= 60
+        && data.inviteCode is string && data.inviteCode.size() >= 4 && data.inviteCode.size() <= 12
+        && data.role in ['owner', 'moderator', 'member']
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['id', 'userId', 'transactionType', 'amount', 'xpAmount', 'description', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'transactionType', 'amount', 'xpAmount', 'description', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.transactionType in ['quest_reward', 'boss_reward', 'streak_bonus', 'shop_purchase', 'custom_reward', 'wheel_spin']
+        && data.amount is int && data.amount >= -10000 && data.amount <= 5000
+        && data.xpAmount is int && data.xpAmount >= 0 && data.xpAmount <= 5000
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'userId', 'senderId', 'roomId', 'title', 'message', 'isRead', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'senderId', 'roomId', 'title', 'message', 'isRead', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && isValidId(data.senderId)
+        && data.senderId == request.auth.uid
+        && data.roomId is string && data.roomId.size() <= 128
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 240
+        && data.isRead is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidInviteCode(data) {
+      return data.keys().hasAll(['code', 'roomId', 'roomName', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['code', 'roomId', 'roomName', 'ownerId', 'createdAt'])
+        && data.code is string && data.code.size() >= 4 && data.code.size() <= 12 && data.code.matches('^[A-Z0-9]+$')
+        && isValidId(data.roomId)
+        && data.roomName is string && data.roomName.size() >= 2 && data.roomName.size() <= 60
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRoom(data) {
+      return data.keys().hasAll([
+          'id', 'roomName', 'inviteCode', 'ownerId', 'maxMembers', 'memberCount',
+          'gameMode', 'teamGoalTarget', 'teamGoalProgress', 'roastModeEnabled',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'roomName', 'inviteCode', 'ownerId', 'maxMembers', 'memberCount',
+          'gameMode', 'teamGoalTarget', 'teamGoalProgress', 'roastModeEnabled',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.roomName is string && data.roomName.size() >= 2 && data.roomName.size() <= 60
+        && data.inviteCode is string && data.inviteCode.size() >= 4 && data.inviteCode.size() <= 12
+        && isValidId(data.ownerId)
+        && data.maxMembers is int && data.maxMembers >= 2 && data.maxMembers <= 25
+        && data.memberCount is int && data.memberCount >= 1 && data.memberCount <= data.maxMembers
+        && data.gameMode in ['friendly_competition', 'team_challenge', 'chore_race', 'boss_battle']
+        && data.teamGoalTarget is int && data.teamGoalTarget >= 1 && data.teamGoalTarget <= 500
+        && data.teamGoalProgress is int && data.teamGoalProgress >= 0 && data.teamGoalProgress <= 10000
+        && data.roastModeEnabled is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoomMember(data) {
+      return data.keys().hasAll([
+          'uid', 'username', 'avatar', 'level', 'role', 'onlineStatus',
+          'roomXp', 'weeklyXp', 'dailyXp', 'lastSeenAt', 'joinedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'username', 'avatar', 'level', 'role', 'onlineStatus',
+          'roomXp', 'weeklyXp', 'dailyXp', 'lastSeenAt', 'joinedAt'
+        ])
+        && isValidId(data.uid)
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 32
+        && data.avatar is string && data.avatar.size() >= 1 && data.avatar.size() <= 64
+        && data.level is int && data.level >= 1 && data.level <= 100
+        && data.role in ['owner', 'moderator', 'member']
+        && data.onlineStatus in ['online', 'away', 'offline']
+        && data.roomXp is int && data.roomXp >= 0 && data.roomXp <= 10000000
+        && data.weeklyXp is int && data.weeklyXp >= 0 && data.weeklyXp <= 10000000
+        && data.dailyXp is int && data.dailyXp >= 0 && data.dailyXp <= 10000000
+        && data.lastSeenAt is timestamp
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidQuest(data) {
+      return data.keys().hasAll([
+          'id', 'roomId', 'title', 'description', 'category', 'difficulty',
+          'estimatedMinutes', 'assignedTo', 'assignedToName', 'createdBy',
+          'createdByName', 'xpReward', 'coinReward', 'status', 'modeTag',
+          'deadline', 'rewarded', 'approvedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'roomId', 'title', 'description', 'category', 'difficulty',
+          'estimatedMinutes', 'assignedTo', 'assignedToName', 'createdBy',
+          'createdByName', 'xpReward', 'coinReward', 'status', 'modeTag',
+          'deadline', 'rewarded', 'approvedBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.roomId)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 80
+        && data.description is string && data.description.size() <= 300
+        && data.category in ['Cleaning', 'Cooking', 'Laundry', 'Gardening', 'Studying', 'Personal Productivity', 'Household Maintenance', 'Custom']
+        && data.difficulty in ['easy', 'medium', 'hard', 'epic']
+        && data.estimatedMinutes is int && data.estimatedMinutes >= 1 && data.estimatedMinutes <= 480
+        && data.assignedTo is string && data.assignedTo.size() <= 128
+        && data.assignedToName is string && data.assignedToName.size() <= 40
+        && isValidId(data.createdBy)
+        && data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 40
+        && data.xpReward is int && data.xpReward >= 10 && data.xpReward <= 500
+        && data.coinReward is int && data.coinReward >= 5 && data.coinReward <= 300
+        && data.status in ['available', 'assigned', 'accepted', 'pending_review', 'completed', 'rejected']
+        && data.modeTag in ['daily', 'friendly_competition', 'team_challenge', 'chore_race', 'boss_battle']
+        && data.deadline is string && data.deadline.size() <= 40
+        && data.rewarded is bool
+        && data.approvedBy is string && data.approvedBy.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'id', 'roomId', 'questId', 'questTitle', 'userId', 'username',
+          'proofUrl', 'note', 'approvalStatus', 'reviewedBy', 'submittedAt', 'reviewedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'roomId', 'questId', 'questTitle', 'userId', 'username',
+          'proofUrl', 'note', 'approvalStatus', 'reviewedBy', 'submittedAt', 'reviewedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.roomId)
+        && isValidId(data.questId)
+        && data.questTitle is string && data.questTitle.size() >= 1 && data.questTitle.size() <= 80
+        && isValidId(data.userId)
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 40
+        && data.proofUrl is string && data.proofUrl.size() <= 200000
+        && data.note is string && data.note.size() <= 300
+        && data.approvalStatus in ['pending', 'approved', 'rejected']
+        && data.reviewedBy is string && data.reviewedBy.size() <= 128
+        && data.submittedAt is timestamp
+        && data.reviewedAt is timestamp;
+    }
+
+    function isValidBoss(data) {
+      return data.keys().hasAll([
+          'id', 'roomId', 'bossKey', 'bossName', 'mission', 'ability',
+          'difficulty', 'maxHealth', 'currentHealth', 'xpReward', 'coinReward',
+          'achievementId', 'status', 'rewardDistributed', 'expiresAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'roomId', 'bossKey', 'bossName', 'mission', 'ability',
+          'difficulty', 'maxHealth', 'currentHealth', 'xpReward', 'coinReward',
+          'achievementId', 'status', 'rewardDistributed', 'expiresAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.roomId)
+        && data.bossKey in ['laundry_hydra', 'dish_mountain', 'mess_monster', 'dust_dragon', 'chaos_king']
+        && data.bossName is string && data.bossName.size() >= 2 && data.bossName.size() <= 60
+        && data.mission is string && data.mission.size() >= 2 && data.mission.size() <= 140
+        && data.ability is string && data.ability.size() >= 2 && data.ability.size() <= 140
+        && data.difficulty in ['medium', 'hard', 'epic', 'legendary']
+        && data.maxHealth is int && data.maxHealth >= 50 && data.maxHealth <= 5000
+        && data.currentHealth is int && data.currentHealth >= 0 && data.currentHealth <= data.maxHealth
+        && data.xpReward is int && data.xpReward >= 20 && data.xpReward <= 2000
+        && data.coinReward is int && data.coinReward >= 10 && data.coinReward <= 1000
+        && data.achievementId is string && data.achievementId.size() <= 64
+        && data.status in ['active', 'defeated', 'expired']
+        && data.rewardDistributed is bool
+        && data.expiresAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBossContribution(data) {
+      return data.keys().hasAll(['id', 'bossId', 'userId', 'username', 'questId', 'questTitle', 'damage', 'createdAt'])
+        && data.keys().hasOnly(['id', 'bossId', 'userId', 'username', 'questId', 'questTitle', 'damage', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.bossId)
+        && isValidId(data.userId)
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 40
+        && isValidId(data.questId)
+        && data.questTitle is string && data.questTitle.size() >= 1 && data.questTitle.size() <= 80
+        && data.damage is int && data.damage >= 1 && data.damage <= 500
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll([
+          'id', 'roomId', 'senderId', 'senderName', 'senderAvatar', 'message',
+          'type', 'fireCount', 'trophyCount', 'laughCount', 'clapCount', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'roomId', 'senderId', 'senderName', 'senderAvatar', 'message',
+          'type', 'fireCount', 'trophyCount', 'laughCount', 'clapCount', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.roomId)
+        && isValidId(data.senderId)
+        && data.senderId == request.auth.uid
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40
+        && data.senderAvatar is string && data.senderAvatar.size() >= 1 && data.senderAvatar.size() <= 64
+        && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
+        && data.type in ['chat', 'celebration', 'challenge', 'roast', 'system']
+        && data.fireCount is int && data.fireCount >= 0 && data.fireCount <= 10000
+        && data.trophyCount is int && data.trophyCount >= 0 && data.trophyCount <= 10000
+        && data.laughCount is int && data.laughCount >= 0 && data.laughCount <= 10000
+        && data.clapCount is int && data.clapCount >= 0 && data.clapCount <= 10000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidActivity(data) {
+      return data.keys().hasAll(['id', 'roomId', 'actorId', 'actorName', 'type', 'text', 'createdAt'])
+        && data.keys().hasOnly(['id', 'roomId', 'actorId', 'actorName', 'type', 'text', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.roomId)
+        && isValidId(data.actorId)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 40
+        && data.type in ['quest_completed', 'boss_damaged', 'boss_defeated', 'achievement', 'challenge', 'joined', 'roast']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 220
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustomReward(data) {
+      return data.keys().hasAll(['id', 'roomId', 'title', 'description', 'cost', 'createdBy', 'redeemedBy', 'redeemedByName', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'roomId', 'title', 'description', 'cost', 'createdBy', 'redeemedBy', 'redeemedByName', 'status', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && isValidId(data.roomId)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 80
+        && data.description is string && data.description.size() <= 200
+        && data.cost is int && data.cost >= 10 && data.cost <= 5000
+        && isValidId(data.createdBy)
+        && data.redeemedBy is string && data.redeemedBy.size() <= 128
+        && data.redeemedByName is string && data.redeemedByName.size() <= 40
+        && data.status in ['available', 'redeemed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Private User PII
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidPrivateUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidPrivateUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['notificationsEnabled', 'soundEnabled', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 2. Public RPG Player Profiles + User Subcollections
+    match /profiles/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.level >= 1;
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().level == 1
+        && incoming().xp == 0
+        && incoming().coins <= 150
+        && incoming().questsCompleted == 0
+        && incoming().bossesDefeated == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isSignedIn()
+        && isValidProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action A: Owner updating profile, progression (bounded per update), cosmetics, pet, or current room
+          (
+            isOwner(userId)
+            && incoming().xp >= existing().xp
+            && (incoming().xp - existing().xp) <= 600
+            && (incoming().coins - existing().coins) <= 400
+            && (existing().coins - incoming().coins) <= 5000
+            && (incoming().questsCompleted - existing().questsCompleted) <= 1
+            && (incoming().bossesDefeated - existing().bossesDefeated) <= 1
+            && (incoming().level - existing().level) <= 2
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'username', 'avatar', 'characterOutfit', 'characterHat', 'characterAccessory',
+              'profileFrame', 'level', 'xp', 'coins', 'streak', 'lastActiveDate',
+              'questsCompleted', 'bossesDefeated', 'petName', 'petSkin', 'petAccessory',
+              'petHappiness', 'unlockedItems', 'unlockedAchievements', 'currentRoomId',
+              'lastRewardRoomId', 'updatedAt'
+            ])
+          )
+          ||
+          // Action B: Room teammate approving a quest in a shared room and crediting progression
+          (
+            incoming().lastRewardRoomId != ''
+            && isRoomMember(incoming().lastRewardRoomId)
+            && isTargetRoomMember(incoming().lastRewardRoomId, userId)
+            && incoming().xp >= existing().xp
+            && (incoming().xp - existing().xp) <= 600
+            && incoming().coins >= existing().coins
+            && (incoming().coins - existing().coins) <= 400
+            && incoming().questsCompleted >= existing().questsCompleted
+            && (incoming().questsCompleted - existing().questsCompleted) <= 1
+            && (incoming().bossesDefeated - existing().bossesDefeated) <= 1
+            && (incoming().level - existing().level) <= 2
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'level', 'xp', 'coins', 'questsCompleted', 'bossesDefeated',
+              'petHappiness', 'unlockedAchievements', 'lastRewardRoomId', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if false;
+
+      match /joinedRooms/{roomId} {
+        allow get: if isValidId(userId) && isValidId(roomId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(roomId)
+          && (isOwner(userId) || isRoomOwner(roomId))
+          && isValidJoinedRoomIndex(incoming())
+          && incoming().roomId == roomId
+          && incoming().joinedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(roomId)
+          && (isOwner(userId) || isRoomOwner(roomId))
+          && isValidJoinedRoomIndex(incoming())
+          && incoming().roomId == existing().roomId
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'roomName']);
+        allow delete: if isValidId(userId) && isValidId(roomId) && (isOwner(userId) || isRoomOwner(roomId));
+      }
+
+      match /transactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(txId) && isOwner(userId)
+          && isValidTransaction(incoming())
+          && incoming().id == txId
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      match /notifications/{notifId} {
+        allow get: if isValidId(userId) && isValidId(notifId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(notifId) && isSignedIn()
+          && isValidNotification(incoming())
+          && incoming().id == notifId
+          && incoming().createdAt == request.time
+          && (isOwner(userId) || (incoming().roomId != '' && isRoomMember(incoming().roomId)));
+        allow update: if isValidId(userId) && isValidId(notifId) && isOwner(userId)
+          && isValidNotification(incoming())
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().senderId == existing().senderId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']);
+        allow delete: if isValidId(userId) && isValidId(notifId) && isOwner(userId);
+      }
+    }
+
+    // 3. Unique Invite Codes
+    match /inviteCodes/{code} {
+      allow get: if isSignedIn() && code is string && code.size() >= 4 && code.size() <= 12;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && code is string && code.size() >= 4 && code.size() <= 12 && code.matches('^[A-Z0-9]+$')
+        && isValidInviteCode(incoming())
+        && incoming().code == code
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    // 4. Multiplayer Rooms & Subcollections
+    match /rooms/{roomId} {
+      allow get: if isValidId(roomId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(roomId) && isSignedIn()
+        && isValidRoom(incoming())
+        && incoming().id == roomId
+        && incoming().ownerId == request.auth.uid
+        && incoming().memberCount == 1
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(roomId) && isSignedIn()
+        && isValidRoom(incoming())
+        && incoming().id == existing().id
+        && incoming().inviteCode == existing().inviteCode
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action A: Owner updating room settings or removing a member
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'roomName', 'maxMembers', 'memberCount', 'gameMode',
+              'teamGoalTarget', 'teamGoalProgress', 'roastModeEnabled', 'updatedAt'
+            ])
+          )
+          ||
+          // Action B: New player joining via invite code (incrementing memberCount by 1)
+          (
+            !isRoomMember(roomId)
+            && incoming().memberCount == existing().memberCount + 1
+            && incoming().memberCount <= existing().maxMembers
+            && existsAfter(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid))
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'updatedAt'])
+          )
+          ||
+          // Action C: Existing member leaving (decrementing memberCount by 1)
+          (
+            isRoomMember(roomId)
+            && existing().ownerId != request.auth.uid
+            && incoming().memberCount == existing().memberCount - 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['memberCount', 'updatedAt'])
+          )
+          ||
+          // Action D: Existing member advancing teamGoalProgress
+          (
+            isRoomMember(roomId)
+            && incoming().teamGoalProgress >= existing().teamGoalProgress
+            && (incoming().teamGoalProgress - existing().teamGoalProgress) <= 5
+            && incoming().diff(existing()).affectedKeys().hasOnly(['teamGoalProgress', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(roomId) && isSignedIn() && existing().ownerId == request.auth.uid;
+
+      // Room Members (Doc ID = memberUid -> prevents joining twice!)
+      match /members/{memberUid} {
+        allow get: if isValidId(roomId) && isValidId(memberUid) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidId(memberUid)
+          && isSignedIn()
+          && memberUid == request.auth.uid
+          && isValidRoomMember(incoming())
+          && incoming().uid == request.auth.uid
+          && incoming().joinedAt == request.time
+          && incoming().lastSeenAt == request.time
+          && incoming().roomXp == 0
+          && incoming().weeklyXp == 0
+          && incoming().dailyXp == 0
+          && (
+            (incoming().role == 'owner' && getRoomData(roomId).ownerId == request.auth.uid)
+            ||
+            (incoming().role == 'member' && exists(/databases/$(database)/documents/rooms/$(roomId)))
+          );
+        allow update: if isValidId(roomId) && isValidId(memberUid) && isRoomMember(roomId)
+          && isValidRoomMember(incoming())
+          && incoming().uid == existing().uid
+          && incoming().joinedAt == existing().joinedAt
+          && (
+            // Action A: Owner changing member role
+            (
+              isRoomOwner(roomId)
+              && memberUid != request.auth.uid
+              && incoming().role in ['moderator', 'member']
+              && incoming().diff(existing()).affectedKeys().hasOnly(['role'])
+            )
+            ||
+            // Action B: Member updating own presence / profile sync / bounded XP
+            (
+              memberUid == request.auth.uid
+              && incoming().role == existing().role
+              && incoming().roomXp >= existing().roomXp
+              && (incoming().roomXp - existing().roomXp) <= 600
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'username', 'avatar', 'level', 'onlineStatus',
+                'roomXp', 'weeklyXp', 'dailyXp', 'lastSeenAt'
+              ])
+            )
+            ||
+            // Action C: Teammate crediting room XP on quest approval
+            (
+              incoming().role == existing().role
+              && incoming().roomXp >= existing().roomXp
+              && (incoming().roomXp - existing().roomXp) <= 600
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'roomXp', 'weeklyXp', 'dailyXp'
+              ])
+            )
+          );
+        allow delete: if isValidId(roomId) && isValidId(memberUid)
+          && ((isRoomOwner(roomId) && memberUid != request.auth.uid) || (isRoomMember(roomId) && memberUid == request.auth.uid && existing().role != 'owner'));
+      }
+
+      // Quests
+      match /quests/{questId} {
+        allow get: if isValidId(roomId) && isValidId(questId) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidId(questId) && isRoomMember(roomId)
+          && isValidQuest(incoming())
+          && incoming().id == questId
+          && incoming().roomId == roomId
+          && incoming().createdBy == request.auth.uid
+          && incoming().rewarded == false
+          && incoming().status in ['available', 'assigned']
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(roomId) && isValidId(questId) && isRoomMember(roomId)
+          && isValidQuest(incoming())
+          && incoming().id == existing().id
+          && incoming().roomId == existing().roomId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'completed'
+          && existing().rewarded == false
+          && (
+            // Action A: Claim / Accept / Reject assignment
+            (
+              incoming().status in ['available', 'assigned', 'accepted', 'rejected']
+              && incoming().rewarded == false
+              && incoming().diff(existing()).affectedKeys().hasOnly(['assignedTo', 'assignedToName', 'status', 'updatedAt'])
+            )
+            ||
+            // Action B: Submit for review
+            (
+              incoming().status == 'pending_review'
+              && incoming().rewarded == false
+              && incoming().diff(existing()).affectedKeys().hasOnly(['assignedTo', 'assignedToName', 'status', 'updatedAt'])
+            )
+            ||
+            // Action C: Complete & lock reward once
+            (
+              incoming().status == 'completed'
+              && incoming().rewarded == true
+              && incoming().approvedBy != ''
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'rewarded', 'approvedBy', 'assignedTo', 'assignedToName', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(roomId) && isValidId(questId) && isRoomMember(roomId)
+          && (existing().createdBy == request.auth.uid || isRoomModOrOwner(roomId))
+          && existing().status != 'completed';
+      }
+
+      // Quest Submissions
+      match /submissions/{submissionId} {
+        allow get: if isValidId(roomId) && isValidId(submissionId) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidId(submissionId) && isRoomMember(roomId)
+          && isValidSubmission(incoming())
+          && incoming().id == submissionId
+          && incoming().roomId == roomId
+          && incoming().userId == request.auth.uid
+          && incoming().approvalStatus == 'pending'
+          && incoming().reviewedBy == ''
+          && incoming().submittedAt == request.time
+          && incoming().reviewedAt == request.time;
+        allow update: if isValidId(roomId) && isValidId(submissionId) && isRoomMember(roomId)
+          && isValidSubmission(incoming())
+          && incoming().id == existing().id
+          && incoming().roomId == existing().roomId
+          && incoming().questId == existing().questId
+          && incoming().userId == existing().userId
+          && incoming().submittedAt == existing().submittedAt
+          && incoming().reviewedAt == request.time
+          && existing().approvalStatus == 'pending'
+          && incoming().approvalStatus in ['approved', 'rejected']
+          && incoming().reviewedBy == request.auth.uid
+          && (existing().userId != request.auth.uid || (getRoomData(roomId).memberCount <= 1 && isRoomOwner(roomId)))
+          && incoming().diff(existing()).affectedKeys().hasOnly(['approvalStatus', 'reviewedBy', 'reviewedAt']);
+        allow delete: if false;
+      }
+
+      // Boss Battles
+      match /bosses/{bossId} {
+        allow get: if isValidId(roomId) && isValidId(bossId) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidId(bossId) && isRoomMember(roomId)
+          && isValidBoss(incoming())
+          && incoming().id == bossId
+          && incoming().roomId == roomId
+          && incoming().currentHealth == incoming().maxHealth
+          && incoming().status == 'active'
+          && incoming().rewardDistributed == false
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(roomId) && isValidId(bossId) && isRoomMember(roomId)
+          && isValidBoss(incoming())
+          && incoming().id == existing().id
+          && incoming().roomId == existing().roomId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status == 'active'
+          && incoming().currentHealth <= existing().currentHealth
+          && (existing().currentHealth - incoming().currentHealth) <= 500
+          && incoming().diff(existing()).affectedKeys().hasOnly(['currentHealth', 'status', 'rewardDistributed', 'updatedAt']);
+        allow delete: if isValidId(roomId) && isValidId(bossId) && isRoomOwner(roomId);
+      }
+
+      // Boss Contributions
+      match /bossContributions/{contribId} {
+        allow get: if isValidId(roomId) && isValidId(contribId) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidId(contribId) && isRoomMember(roomId)
+          && isValidBossContribution(incoming())
+          && incoming().id == contribId
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      // Real-Time Group Chat Messages
+      match /messages/{messageId} {
+        allow get: if isValidId(roomId) && isValidId(messageId) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidId(messageId) && isRoomMember(roomId)
+          && isValidMessage(incoming())
+          && incoming().id == messageId
+          && incoming().roomId == roomId
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(roomId) && isValidId(messageId) && isRoomMember(roomId)
+          && isValidMessage(incoming())
+          && incoming().id == existing().id
+          && incoming().roomId == existing().roomId
+          && incoming().senderId == existing().senderId
+          && incoming().message == existing().message
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['fireCount', 'trophyCount', 'laughCount', 'clapCount']);
+        allow delete: if isValidId(roomId) && isValidId(messageId) && isRoomMember(roomId)
+          && (existing().senderId == request.auth.uid || isRoomOwner(roomId));
+      }
+
+      // Room Activity Feed
+      match /activities/{activityId} {
+        allow get: if isValidId(roomId) && isValidId(activityId) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidId(activityId) && isRoomMember(roomId)
+          && isValidActivity(incoming())
+          && incoming().id == activityId
+          && incoming().roomId == roomId
+          && incoming().createdAt == request.time;
+        allow update, delete: if false;
+      }
+
+      // Custom Real-Life Rewards
+      match /rewards/{rewardId} {
+        allow get: if isValidId(roomId) && isValidId(rewardId) && isRoomMember(roomId);
+        allow list: if isValidId(roomId) && isRoomMember(roomId);
+        allow create: if isValidId(roomId) && isValidId(rewardId) && isRoomOwner(roomId)
+          && isValidCustomReward(incoming())
+          && incoming().id == rewardId
+          && incoming().roomId == roomId
+          && incoming().createdBy == request.auth.uid
+          && incoming().status == 'available'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(roomId) && isValidId(rewardId) && isRoomMember(roomId)
+          && isValidCustomReward(incoming())
+          && incoming().id == existing().id
+          && incoming().roomId == existing().roomId
+          && incoming().createdBy == existing().createdBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (
+              existing().status == 'available'
+              && incoming().status == 'redeemed'
+              && incoming().redeemedBy == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly(['redeemedBy', 'redeemedByName', 'status', 'updatedAt'])
+            )
+            ||
+            (
+              isRoomOwner(roomId)
+              && incoming().status == 'available'
+              && incoming().redeemedBy == ''
+              && incoming().diff(existing()).affectedKeys().hasOnly(['redeemedBy', 'redeemedByName', 'status', 'updatedAt'])
+            )
+          );
+        allow delete: if isValidId(roomId) && isValidId(rewardId) && isRoomOwner(roomId);
+      }
+    }
+  }
+}
